@@ -1,0 +1,65 @@
+import {z} from 'zod'
+import {PNG} from 'pngjs'
+import {Session,find,type Step} from '../browser/session.js'
+import {generate,type Tool} from '../llm/index.js'
+import {condition,schemas,type Target} from '../schemas/index.js'
+import type {Run} from '../orchestrator/index.js'
+import {requestInput} from '../tools/input.js'
+export function resize(input:Buffer){
+ const src=PNG.sync.read(input),width=1280,height=Math.round(src.height*width/src.width)
+ const dst=new PNG({width,height})
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+ const i=(Math.floor(y*src.height/height)*src.width+Math.floor(x*src.width/width))*4
+ dst.data.writeUInt32LE(src.data.readUInt32LE(i),4*(y*width+x))
+ }
+ return PNG.sync.write(dst).toString('base64')
+}
+export type RecordStep=Partial<Step>&Pick<Step,'action'>
+const flat=z.strictObject({role:z.string(),name:z.string().optional(),use_name:z.boolean(),nth:z.int().nonnegative()})
+const target=flat.extend({scope:z.array(flat.extend({scope:z.array(flat).max(0)}))})
+export function browserTools(s:Session,history:RecordStep[]=[]){
+ const p=s.p
+ const observe=async(log_id?:number)=>{
+  const {structure,screenshot}=await s.observe()
+  return [{type:'text',text:JSON.stringify({log_id,screen:JSON.parse(structure)})},{type:'image',source:{type:'base64',media_type:'image/png',data:resize(screenshot)}}]
+ }
+ async function execute(x:RecordStep){
+  const {permission_id}=await s.perform(x)
+  return observe(history.push({...x,permission_id}))
+ }
+ const tools:Record<string,Tool>={
+  open_page:{description:'주소를 열고 화면과 log_id 반환',schema:z.strictObject({url:z.string()}),call:({url})=>execute({action:'open',url})},
+  observe:{description:'화면 구조와 이미지, 현재 요소 id 조회',schema:z.strictObject({}),call:()=>observe()},
+  act:{description:'최근 화면의 요소 id를 조작하고 화면 및 log_id 반환. 민감한 입력은 value_ref만 사용',schema:z.strictObject({action:z.enum(['click','fill','select','press','scroll','hover']),id:z.int().optional(),value:z.string().optional(),key:z.string().optional(),value_ref:z.string().optional()}),call:({id,...x})=>{
+   if(id!==undefined&&!s.refs[id]||x.action!=='press'&&id===undefined||x.value_ref&&x.value!==undefined)throw Error()
+   return execute({...x,target:s.refs[id]})
+  }},
+  wait_until:{description:'조건이 될 때까지 기다린 뒤 화면과 log_id 반환',schema:z.strictObject({kind:z.enum(['visible','hidden','text_stable','idle','url']),id:z.int().optional(),pattern:z.string().optional(),quiet_ms:z.int().optional(),timeout_ms:z.int().optional()}),call:({id,...c})=>execute({action:'wait',until:condition.parse({timeout_ms:p.cfg.limits.wait_timeout_ms,...c,...(id===undefined?{}:{target:s.refs[id]})})})}
+ }
+ if(s.actor==='finder')tools.request_input={description:'필요한 정보 요청',schema:z.strictObject({name:z.string().regex(/^[a-z_]+$/),label:z.string(),sensitive:z.boolean()}),call:x=>requestInput(p,x.name,x.label,x.sensitive)}
+ return tools
+}
+export function selected(p:Run){
+ const map=p.read('feature-map')
+ return p.read('selection').feature_ids.map(id=>map.features.find(f=>f.id===id)!)
+}
+export async function explore(p:Run,requirements=false){
+ const s=await Session.start(p,'reverse')
+ try{
+  const tools=browserTools(s)
+  if(!requirements){
+   const url=p.read('brief').url
+   const map=await generate(p,1,{url},schemas['feature-map'],tools,x=>{
+    if(x.url!==url||!s.refs.length||!x.features.length||x.features.some(f=>!s.allowed(f.entry.url)))throw Error()
+   })
+   p.write('feature-map',map)
+  }else{
+   const schema=schemas.requirements.extend({mask_candidates:z.array(schemas.requirements.shape.mask_candidates.element.extend({target}))})
+   const features=selected(p)
+   const result=await generate(p,2,{features,url:p.state.url},schema,tools,x=>{
+    if(!s.refs.length||x.inputs.some(i=>!features.some(f=>f.id===i.feature_id)))throw Error()
+   })
+   p.write('requirements',result)
+  }
+ }finally{await s.close()}
+}
