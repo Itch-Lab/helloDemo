@@ -1,7 +1,8 @@
 import { test, expect } from "vitest";
+import { stableStep } from "../src/stages/finder";
 import { guard, inside } from "../src/guard";
 import { schemas, Project, initial, config } from "../src/schemas";
-import { Session, find, waitFor } from "../src/browser/session";
+import { Session, find, findMask, waitFor } from "../src/browser/session";
 import { Run } from "../src/orchestrator";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -124,6 +125,46 @@ test("browser", async () => {
     await p.waitForTimeout(300);
     await s.verify();
     expect(s.page).not.toBe(p);
+    await s.page.setContent(
+      '<a href="#wrong">Other</a><a href="#correct">Show (full)<span aria-hidden="true" style="display:block;text-transform:uppercase">Beta</span></a>',
+    );
+    const target = {
+      role: "link",
+      name: "Show (full)\nBETA",
+      scope: [],
+      use_name: false,
+      nth: 0,
+    };
+    const step = stableStep({
+      id: "s1",
+      feature_id: "f1",
+      action: "click",
+      target,
+      content_varies: false,
+      intent: "show",
+    });
+    expect(step.target?.use_name).toBe(true);
+    expect(await find(s.page, step.target!).getAttribute("href")).toBe(
+      "#correct",
+    );
+    const mask = {
+      role: "link",
+      name: "Other",
+      use_name: true,
+      nth: 1,
+      scope: [],
+    };
+    expect(await find(s.page, mask).count()).toBe(0);
+    expect(await findMask(s.page, mask).count()).toBe(1);
+    const waiting = stableStep({
+      ...step,
+      action: "wait",
+      until: { kind: "visible", target, timeout_ms: 1200 },
+    });
+    await waitFor(s.page, waiting.until);
+    expect(
+      stableStep({ ...step, target, content_varies: true }).target?.use_name,
+    ).toBe(false);
   } finally {
     await s.close();
   }

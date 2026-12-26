@@ -7,6 +7,7 @@ import { Run } from "../src/orchestrator";
 import {
   ffmpeg,
   ff,
+  sumFilters,
   verifyBuild,
   render,
   frames,
@@ -24,6 +25,25 @@ test("H264 render", () => {
   d.write("state", initial(url));
   d.write("config", config());
   const p = new Run(dir);
+  const longList = sumFilters(
+    Array.from({ length: 180 }, (_, i) => "eq(n," + i * 2 + ")"),
+  );
+  const picked = ff(p, [
+    "-f",
+    "lavfi",
+    "-i",
+    "color=s=16x16:r=30:d=12",
+    "-vf",
+    "select='" + longList + "'",
+    "-fps_mode",
+    "vfr",
+    "-pix_fmt",
+    "gray",
+    "-f",
+    "rawvideo",
+    "-",
+  ]);
+  expect(picked.length).toBe(180 * 16 * 16);
   const probe = () =>
     JSON.parse(
       execFileSync(

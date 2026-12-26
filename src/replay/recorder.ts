@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { renameSync } from "node:fs";
 import { join } from "node:path";
 import type { Page, CDPSession } from "playwright";
-import { find, type Session, type Step } from "../browser/session.js";
+import { find, findMask, type Session, type Step } from "../browser/session.js";
 import { ffmpeg, encode, type Log } from "../renderer/index.js";
 import type { Target } from "../schemas/index.js";
 // Bound text by its visual line. In many PDF readers only the canvas is
@@ -142,12 +142,20 @@ export class Recorder {
             this.log.masks.push(mask);
           }
           const sample: Sample = { t_ms: this.now(), box: null };
-          const b = await find(this.s.page, loc)
+          const b = await findMask(this.s.page, loc)
             .evaluateAll((xs) => {
-              const b = xs[0]?.getBoundingClientRect();
-              return b && b.width && b.height
-                ? { x: b.x, y: b.y, w: b.width, h: b.height }
-                : null;
+              const boxes = xs
+                .map((x) => x.getBoundingClientRect())
+                .filter((b) => b.width && b.height);
+              if (!boxes.length) return null;
+              const x = Math.min(...boxes.map((b) => b.left)),
+                y = Math.min(...boxes.map((b) => b.top));
+              return {
+                x,
+                y,
+                w: Math.max(...boxes.map((b) => b.right)) - x,
+                h: Math.max(...boxes.map((b) => b.bottom)) - y,
+              };
             })
             .catch(() => null);
           sample.box = b;

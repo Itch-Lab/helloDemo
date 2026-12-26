@@ -210,7 +210,7 @@
 
 **주는 것**: `frames/raw/`의 장면 이미지(각각 시각 표시), `action-log.json`의 `entries`와 `line_times`, `script.json`, `brief.json`, 영상의 크기와 길이.
 
-코드는 동작 구간 사이에 잘라도 되는 빈 구간도 전달한다.
+코드는 동작 구간 사이에 잘라도 되는 빈 구간도 전달한다. 직접 녹화에서 이미 제거가 확정된 keep=false 구간은 동작 로그만 전달한다.
 
 **받는 것**: `edit-plan.json`의 내용. 코드가 `data-schemas.md`의 조건으로 검증한다.
 

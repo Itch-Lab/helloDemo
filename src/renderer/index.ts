@@ -216,7 +216,7 @@ export function render(p: Run) {
   if (ranges.length)
     g +=
       ",select='not(" +
-      ranges.map((r) => between(r.t_start_ms, r.t_end_ms)).join("+") +
+      sumFilters(ranges.map((r) => between(r.t_start_ms, r.t_end_ms))) +
       ")',setpts=N/(" +
       log.video.fps +
       "*TB)";
@@ -241,6 +241,18 @@ export function render(p: Run) {
       if (existsSync(file)) unlinkSync(file);
     }
   }
+}
+// FFmpeg rejects very deep left-associated sums on long recordings.
+export function sumFilters(terms: string[]): string {
+  if (terms.length < 2) return terms[0] ?? "0";
+  const mid = Math.floor(terms.length / 2);
+  return (
+    "(" +
+    sumFilters(terms.slice(0, mid)) +
+    "+" +
+    sumFilters(terms.slice(mid)) +
+    ")"
+  );
 }
 export function frames(p: Run, kind: "raw" | "final") {
   const log = p.read("action-log"),
@@ -275,7 +287,7 @@ export function frames(p: Run, kind: "raw" | "final") {
   }
   const selected =
     "[0:v]select='" +
-    [...groups.keys()].map((n) => "eq(n," + n + ")").join("+") +
+    sumFilters([...groups.keys()].map((n) => "eq(n," + n + ")")) +
     "'";
   const g =
     (raw ? masking(log, selected) : selected) + ",scale=" + width + ":-2";

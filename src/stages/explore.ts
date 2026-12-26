@@ -173,7 +173,7 @@ export async function explore(p: Run, requirements = false) {
           url: p.state.url,
           request: p.read("brief"),
           guidance:
-            "기능이 여러 번 선택되면 요청 흐름에 따라 각 입력의 이름을 분리하세요. 이전 화면의 결과에서 고를 대상은 미리 입력받지 않습니다. 가림 대상은 관찰한 요소의 role, nth를 사용하고 범위가 없으면 scope: []입니다.",
+            "기능이 여러 번 선택되면 요청 흐름에 따라 각 입력의 이름을 분리하세요. 이전 화면의 결과에서 고를 대상은 미리 입력받지 않습니다. 가림 대상은 관찰한 role을 사용합니다. use_name=false일 때만 관찰의 nth를 씁니다. use_name=true이면 같은 이름 안의 순번이므로 유일할 때는 nth=0입니다. 범위가 없으면 scope: []입니다.",
         },
         schema,
         tools,

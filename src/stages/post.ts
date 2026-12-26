@@ -6,17 +6,21 @@ import { selected } from "./explore.js";
 import { frames } from "../renderer/index.js";
 import type { Run } from "../orchestrator/index.js";
 function images(p: Run, kind: "raw" | "final") {
-  return frames(p, kind).flatMap((t) => [
-    { type: "text", text: t + " ms" },
-    {
-      type: "image",
-      source: {
-        type: "base64",
-        media_type: "image/jpeg",
-        data: readFileSync(join(p.dir, "frames", kind, t + ".jpg"), "base64"),
+  const discarded =
+    kind === "raw" ? p.read("action-log").entries.filter((e) => !e.keep) : [];
+  return frames(p, kind)
+    .filter((t) => !discarded.some((e) => e.t_start_ms <= t && t < e.t_end_ms))
+    .flatMap((t) => [
+      { type: "text", text: t + " ms" },
+      {
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: "image/jpeg",
+          data: readFileSync(join(p.dir, "frames", kind, t + ".jpg"), "base64"),
+        },
       },
-    },
-  ]);
+    ]);
 }
 export async function edit(p: Run) {
   const { entries, line_times, video } = p.read("action-log");

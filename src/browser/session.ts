@@ -10,12 +10,36 @@ export function find(root: Page | Locator, t: Target): Locator {
   for (const ancestor of t.scope) root = find(root, ancestor);
   if (t.role === "generic")
     return root.locator("[data-acetate-generic]").nth(t.nth);
+  if (
+    t.use_name &&
+    t.name?.includes("\n") &&
+    (t.role === "button" || t.role === "link")
+  ) {
+    // A badge can occupy its own line or be excluded from the accessible name.
+    const label = t.name.trim().replace(/\s+/g, " ");
+    const pattern = label
+      .split(" ")
+      .map((word) => word.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&"))
+      .join("\\s*");
+    // innerText includes CSS text-transform, while textContent can retain
+    // the source casing. Keep both matches anchored to the complete label.
+    const fullName = new RegExp("^\\s*" + pattern + "\\s*$", "i");
+    const byText = root.getByRole(t.role).filter({ hasText: fullName });
+    return root.getByRole(t.role, { name: fullName }).or(byText).nth(t.nth);
+  }
   return root
     .getByRole(
       t.role as Parameters<Page["getByRole"]>[0],
       t.use_name ? { name: t.name, exact: true } : {},
     )
     .nth(t.nth);
+}
+// A generated index may count all elements of a role before filtering by name.
+export function findMask(page: Page, t: Target) {
+  const requested = find(page, t);
+  return t.use_name && t.name && t.nth > 0
+    ? requested.or(find(page, { ...t, nth: 0 }))
+    : requested;
 }
 export async function waitFor(page: Page, input: unknown) {
   const c = condition.parse(input),
@@ -269,7 +293,7 @@ export class Session {
         : this.p
             .read("requirements")
             .mask_candidates.filter((m) => inputs.mask_ids.includes(m.id))
-            .map((m) => find(this.page, m.target))),
+            .map((m) => findMask(this.page, m.target))),
       ...Array.from(this.p.secrets.values(), (v) => this.page.getByText(v)),
     ];
     const screenshot = await this.page.screenshot({

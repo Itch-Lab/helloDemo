@@ -30,7 +30,8 @@ export function stableStep(step: Step): Step {
       target.use_name ||
       step.content_varies ||
       !["button", "link"].includes(target.role) ||
-      /[0-9\n]/.test(target.name)
+      /[0-9]/.test(target.name) ||
+      target.name.length > 80
     )
       return target;
     return { ...target, use_name: true, nth: 0 };
