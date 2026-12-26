@@ -280,7 +280,7 @@ Condition =
 
 사용자 단계(`selection`, `inputs`)가 다시 실행할 대상이 되면, 기존 파일의 id가 새 입력에서도 모두 유효할 때는 그대로 통과시키고, 아니면 `waiting_user`로 멈춘다.
 
-`rerun_from`은 지정한 단계와 그 뒤를 다시 실행할 대상으로 만들고, 그 앞 단계의 `input_hashes`는 현재 파일로 다시 기록한다.
+`rerun_from`은 지정한 단계와 그 뒤를 다시 실행할 대상으로 만들고, 그 앞 단계의 `input_hashes`는 현재 파일로 다시 기록한다. 중단된 `running` 또는 `pending` 단계는 성공 시의 출력 해시 기록과 파일이 모두 남아 있고 JSON 검증을 통과할 때만 재사용한다. 허가나 입력을 기다리는 단계는 건너뛰지 않는다.
 
 ### config.json — 설정
 
@@ -332,7 +332,7 @@ Editor와 Reviewer에게 줄 장면 이미지다. `frames/raw/`는 `raw.mp4`에�
 
 - 파일 이름은 `<t_ms>.jpg`이고, 폭은 `config.frames.width`로 줄인다.
 - `frames/raw/`는 `keep: true`인 동작마다 끝난 직후 한 장, 그 사이는 `config.frames.interval_ms`마다 한 장이다.
-- `frames/final/`은 `config.frames.interval_ms`마다 한 장과, 각 동작이 완성 영상에서 끝난 직후 한 장이다.
+- `frames/final/`은 `config.frames.interval_ms`마다 한 장과, 각 동작이 완성 영상에서 끝난 직후 한 장이다. 이 시각들에 한 번도 충분히 잡히지 않는 자막은 구간 가운데 한 장을 더 뽑는다.
 
 ### logs/
 

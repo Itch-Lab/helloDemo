@@ -79,7 +79,7 @@ test("H264 render", () => {
     },
   ];
   log.pointer_path = [{ x: 466, y: 466, t_ms: 4000 }];
-  log.line_times = [{ line_id: "l1", t_start_ms: 6000, t_end_ms: 7000 }];
+  log.line_times = [{ line_id: "l1", t_start_ms: 6100, t_end_ms: 7000 }];
   p.write("action-log", log);
   const region = { x: 500, y: 500, w: 960, h: 540 };
   p.write("edit-plan", {
@@ -159,12 +159,13 @@ test("H264 render", () => {
     "subtitle.png",
   ]);
   expect(frames(p, "raw")).toEqual([0, 2000, 4000, 4500, 6000, 8000]);
-  expect(frames(p, "final")).toEqual([0, 2000, 2500, 4000, 6000]);
+  expect(frames(p, "final")).toEqual([0, 2000, 2500, 4000, 4550, 6000]);
   expect(readdirSync(join(dir, "frames/final")).sort()).toEqual([
     "0.jpg",
     "2000.jpg",
     "2500.jpg",
     "4000.jpg",
+    "4550.jpg",
     "6000.jpg",
   ]);
 }, 180000);

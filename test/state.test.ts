@@ -46,6 +46,18 @@ test("cross validation", () => {
     ).toThrow();
   }
 });
+test("explicit restart recovers valid output but honors an input pause", () => {
+  const { p, state } = setup();
+  state.stages.script.status = "running";
+  state.stages.inputs.status = "waiting_user";
+  p.rerun(state, "replay");
+  expect(state.stages.script.status).toBe("done");
+  expect(state.stages.inputs.status).toBe("waiting_user");
+  state.stages.script.output_hashes = {};
+  state.stages.script.status = "pending";
+  p.rerun(state, "replay");
+  expect(state.stages.script.status).toBe("pending");
+});
 test("invalidation", () => {
   const { p, state } = setup();
   expect(p.plan(state)).toEqual([]);

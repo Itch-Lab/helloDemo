@@ -459,9 +459,22 @@ export class Project {
   rerun(state: Data<"state">, from: Stage) {
     for (const id of ids) {
       const st = state.stages[id];
-      if (ids.indexOf(id) < ids.indexOf(from))
+      if (ids.indexOf(id) < ids.indexOf(from)) {
         st.input_hashes = this.hashes(id);
-      else
+        // An explicit restart may reuse a previously successful output after
+        // an interrupted review loop, but never skip a permission/input pause.
+        if (
+          (st.status === "running" || st.status === "pending") &&
+          stages[id][1].every(
+            (k) => st.output_hashes[filename(k)] && this.has(k),
+          )
+        ) {
+          for (const key of stages[id][1])
+            if (!key.endsWith(".mp4"))
+              this.check(key as Key, this.read(key as Key));
+          st.status = "done";
+        }
+      } else
         Object.assign(st, { status: "pending", attempts: 0, error: undefined });
     }
   }

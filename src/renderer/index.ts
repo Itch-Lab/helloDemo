@@ -118,7 +118,7 @@ function masking(log: Log, input = "[0:v]null") {
           y;
       if (w < 2 || h < 2) continue;
       const time = on(
-        Math.max(0, t_ms - 450),
+        Math.max(0, t_ms - (mask_id.startsWith("contact-") ? 175 : 450)),
         (samples[j + 1]?.t_ms ?? log.video.duration_ms) +
           (samples[j + 1]?.box ? 0 : 550),
       );
@@ -257,6 +257,14 @@ export function frames(p: Run, kind: "raw" | "final") {
   for (const e of log.entries)
     if (e.keep)
       times.add(Math.min(duration - 1, finalTime(e.t_end_ms, ranges)));
+  // A short caption can fit entirely between two regular samples.
+  if (!raw)
+    for (const line of log.line_times) {
+      const start = finalTime(line.t_start_ms, ranges),
+        end = finalTime(line.t_end_ms, ranges);
+      if (end > start && ![...times].some((t) => t >= start && t + 100 < end))
+        times.add(Math.floor((start + end) / 2));
+    }
   const groups = new Map<number, number[]>();
   for (const t of [...times].sort((a, b) => a - b)) {
     const n = Math.min(
