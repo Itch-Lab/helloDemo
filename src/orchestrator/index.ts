@@ -224,11 +224,11 @@ export async function cli(
         p.has("pending") &&
         p.read("pending").stage === "brief" &&
         !p.has("brief") &&
-        p.read("pending").message.includes("Claude API")
+        p.read("pending").message.includes("Claude")
       )
         throw new Pause(
           "input",
-          "Claude API 인증 후 원래 메시지로 새 프로젝트가 필요합니다",
+          "Claude 연결 확인 후 원래 메시지로 새 프로젝트가 필요합니다",
           'acetate new <url> "<메시지>"',
         );
       const user =

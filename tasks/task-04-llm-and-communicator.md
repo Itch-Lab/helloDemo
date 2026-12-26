@@ -1,8 +1,6 @@
-> Claude API 인증이 없어 실서비스 검증이 막혔습니다. ANTHROPIC_API_KEY를 환경 변수에 설정하거나 ant auth login 후 미확인 항목을 실행하세요.
-
 # task-04: Claude 호출 계층과 Communicator
 
-상태: 막힘
+상태: 완료
 
 ## 목표와의 연결
 
@@ -36,6 +34,8 @@ task-03
   - 스키마에 맞지 않는 출력은 한 번 다시 받고, 두 번째도 어긋나면 단계 실패다.
   - 다음 요청에 앞 응답의 내용이 고쳐지지 않고 그대로 들어간다.
   - 시스템 프롬프트에 실행마다 바뀌는 값이 없다.
-- [ ] 실제 호출: `acetate new https://example.com "자막은 영어로, 짧고 가볍게"` 뒤 `brief.json`의 `language`가 `en`이다. (`feature-map` 단계는 아직 없으므로 그 단계의 "구현되지 않음"에서 멈추는 것이 정상이다.)
-- [ ] 실제 호출: 같은 프로젝트에서 `acetate chat "오늘 날씨 어때"`를 하면 로그에 도구 호출이 없고 `brief.json`이 바뀌지 않는다.
+- [x] 실제 호출: `acetate new https://example.com "자막은 영어로, 짧고 가볍게"` 뒤 `brief.json`의 `language`가 `en`이다. (`feature-map` 단계는 아직 없으므로 그 단계의 "구현되지 않음"에서 멈추는 것이 정상이다.)
+- [x] 실제 호출: 같은 프로젝트에서 `acetate chat "오늘 날씨 어때"`를 하면 로그에 도구 호출이 없고 `brief.json`이 바뀌지 않는다.
 - [x] 로그에 API 키가 없다.
+
+개인 Pro 구독으로 example.com 요청서 language=en, 무관한 chat 도구 0건, 요청서 해시 불변을 확인했다. 기능 지도가 없는 예시 도메인의 후속 분석은 시도 상한에서 멈췄다.

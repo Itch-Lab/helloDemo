@@ -92,3 +92,12 @@ Communicator가 메시지를 읽는다. 수정 요청이면 요청서를 고치�
 ### acetate status
 
 단계별 상태를 표로 보여준다: 단계, 상태, 시도 횟수, 출력 파일. `pending.json`이 있으면 그 내용과 이어가는 방법을 함께 보여준다. 단계를 실행하지 않는다.
+
+## 5. Claude 연결
+
+기본 경로는 Claude Code의 개인 구독이다. 설치된 Claude Code에서 `claude auth login`으로 개인 계정을 고른다. 첫 실행 전에 [사용량 설정](https://claude.ai/settings/usage)에서 추가 사용 크레딧을 끈다. 계정 설정은 Acetate가 변경하지 않는다.
+
+- `claude auth status --json`의 로그인 유형과 플랜을 확인한다. Team, Enterprise, Console과 외부 클라우드 인증은 구독 모드에서 요청 전에 차단한다.
+- Claude Code는 요청 후에 한도 정보를 돌려준다. 따라서 첫 요청부터 과금을 막는 조건은 반드시 계정에서 추가 사용 크레딧을 끄는 것이다. 한도 경고, 90% 이상 사용, 초과 사용 중이거나 허용된 상태, 최초 상태 미확인은 종료 코드 2와 pending.json으로 처리한다. 이후 API로 자동 전환하지 않는다.
+- 별도 과금이 가능한 SDK 경로를 선택하려면 PowerShell 세션에서 `$env:ACETATE_PROVIDER = "api"`를 설정한다. `$env:ACETATE_PROVIDER = "subscription"`으로 구독 경로를 복원한다. 키는 파일에 적지 않는다.
+- 요청서가 생성되기 전에 멈춘 경우 원래 메시지로 new를 다시 실행한다. 이후 단계의 한도가 초기화되면 acetate run으로 재개한다.
