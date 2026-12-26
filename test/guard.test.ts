@@ -70,14 +70,12 @@ test("browser", async () => {
   const s = await Session.start(new Run(dir.dir), "reverse"),
     p = s.page;
   try {
-    await p
-      .context()
-      .route(url, (r) =>
-        r.fulfill({
-          contentType: "text/html",
-          body: '<ul><li><a href="#1">a</a><li><a href="#2">b</a><li><a href="#3">c</a></ul><input><a href="https://outside.org">outside</a><p>x</p><button aria-expanded="false" onclick="alert(123)">ok</button>',
-        }),
-      );
+    await p.context().route(url, (r) =>
+      r.fulfill({
+        contentType: "text/html",
+        body: '<ul><li><a href="#1">a</a><li><a href="#2">b</a><li><a href="#3">c</a></ul><input><a href="https://outside.org">outside</a><p>x</p><button aria-expanded="false" onclick="alert(123)">ok</button>',
+      }),
+    );
     await s.perform({ action: "open", url });
     await s.observe();
     const links = s.refs.filter((t) => t.role === "link");
@@ -122,7 +120,7 @@ test("browser", async () => {
     await p.waitForTimeout(300);
     await expect(s.verify()).rejects.toThrow();
     expect(p.context().pages()).toHaveLength(1);
-    await p.evaluate(() => window.open(location.href));
+    await p.evaluate(() => window.open(location.href, "_blank", "noopener"));
     await p.waitForTimeout(300);
     await s.verify();
     expect(s.page).not.toBe(p);

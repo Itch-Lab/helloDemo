@@ -53,6 +53,7 @@ export class Session {
   refs: Target[] = [];
   dialogs: string[] = [];
   external = false;
+  private popups = new Set<Page>();
   masks: Locator[] = [];
   maskedText = new Set<string>();
   constructor(
@@ -63,6 +64,7 @@ export class Session {
     const ctx = page.context();
     this.watch(page);
     ctx.on("page", (tab) => {
+      this.popups.add(tab);
       this.watch(tab);
     });
   }
@@ -90,11 +92,18 @@ export class Session {
     const s = new Session(p, actor, ctx.pages()[0] ?? (await ctx.newPage()));
     await ctx.route("**/*", async (r) => {
       const req = r.request();
-      if (
-        req.isNavigationRequest() &&
-        !req.frame().parentFrame() &&
-        !s.allowed(req.url())
-      ) {
+      // Chromium may send a popup request before creating its frame.
+      if (req.isNavigationRequest() && !s.allowed(req.url())) {
+        let child = false;
+        try {
+          child = !!req.frame().parentFrame();
+        } catch {
+          /* unknown frame: fail closed */
+        }
+        if (child) {
+          await r.continue();
+          return;
+        }
         s.external = true;
         await r.abort();
       } else await r.continue();
@@ -109,12 +118,16 @@ export class Session {
   }
   async verify() {
     const prev = this.page;
-    for (const tab of prev.context().pages()) {
+    for (const tab of this.popups) {
+      this.popups.delete(tab);
       if (tab === prev || tab.isClosed()) continue;
       if (!this.allowed(tab.url())) {
         await tab.close();
         this.external = true;
-      } else if ((await tab.opener()) === prev) this.page = tab;
+      } else {
+        this.page = tab;
+        await tab.waitForLoadState("domcontentloaded", { timeout: 20000 });
+      }
     }
     if (!this.allowed(this.page.url())) {
       await this.page.goBack({ timeout: 3000 }).catch(() => {});
@@ -123,6 +136,8 @@ export class Session {
     if (this.external) {
       this.external = false;
       this.p.log("guard", { decision: "deny" });
+      if (this.actor === "finder")
+        throw new Pause("permission", "외부 이동 또는 다운로드가 차단됐습니다");
       throw Error("외부 이동 또는 다운로드");
     }
     const body = await this.page.locator("body").innerText({ timeout: 5000 });
@@ -156,7 +171,15 @@ export class Session {
       permission,
     );
     this.p.log("guard", { action, decision, actor: this.actor });
-    if (decision === "deny") throw Error("거부");
+    if (decision === "deny") {
+      if (this.actor === "finder" && info.href && !this.allowed(info.href))
+        throw new Pause(
+          "permission",
+          "대상 사이트 외부로 이동하려는 조작을 차단했습니다",
+          "외부 출처에 대한 별도 허가를 확인하세요",
+        );
+      throw Error("거부");
+    }
     if (decision === "permission") return authorize(this.p, action, info, url);
     return decision === "allow" ? undefined : decision;
   }
@@ -374,7 +397,17 @@ export class Session {
         });
         break;
       case "click":
+        const newTab = await loc!.evaluate(
+          (e) => e.closest("a")?.target === "_blank",
+        );
+        const popup = newTab
+          ? this.page
+              .context()
+              .waitForEvent("page", { timeout: 4000 })
+              .catch(() => null)
+          : null;
         await loc!.click();
+        if (popup) await popup;
         break;
       case "fill":
         if (value === undefined) throw Error();
@@ -386,6 +419,8 @@ export class Session {
           await loc!.fill("");
           await loc!.pressSequentially(value, {
             delay: this.p.cfg.pacing.type_ms_per_char,
+            timeout:
+              10000 + value.length * (this.p.cfg.pacing.type_ms_per_char + 50),
           });
         } else await loc!.fill(value);
         break;

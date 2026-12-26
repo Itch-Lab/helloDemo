@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { Recorder } from "../replay/recorder.js";
 import { z } from "zod";
 import { Session, type Step } from "../browser/session.js";
@@ -20,6 +22,25 @@ export const outcome = z.strictObject({
   result_summary: z.string(),
   failure_reason: z.string().optional(),
 });
+// Named controls can move when a sibling (e.g. a history entry) is inserted.
+export function stableStep(step: Step): Step {
+  const useLabel = (target: Step["target"]) => {
+    if (
+      !target?.name ||
+      target.use_name ||
+      step.content_varies ||
+      !["button", "link"].includes(target.role) ||
+      /[0-9\n]/.test(target.name)
+    )
+      return target;
+    return { ...target, use_name: true, nth: 0 };
+  };
+  const copy = structuredClone(step);
+  if (copy.action === "click") copy.target = useLabel(copy.target);
+  if (copy.until && "target" in copy.until)
+    copy.until.target = useLabel(copy.until.target)!;
+  return copy;
+}
 export function assemble(
   start_url: string,
   history: RecordStep[],
@@ -48,7 +69,7 @@ export function assemble(
   if (steps.at(-1)?.action !== "wait") throw Error("마지막 대기 누락");
   return schemas.scenario.parse({
     start_url,
-    steps,
+    steps: steps.map((s) => stableStep(s as Step)),
     mode: direct || !result.repeatable ? "direct" : "replay",
     mode_reason: result.repeat_reason,
     result_summary: result.result_summary,
@@ -75,7 +96,16 @@ export async function discover(
     result = await generate(
       p,
       3,
-      { features, inputs, start_url, prefix, mismatch },
+      {
+        features,
+        inputs,
+        start_url,
+        prefix,
+        mismatch,
+        request: p.has("brief") ? p.read("brief") : undefined,
+        instructions:
+          "이미 시작 화면에 있으므로 observe부터 시작합니다. 선택 순서의 각 기능에 해당하는 log_id를 구분하세요. 주어진 요청의 흐름과 입력값만 사용하고 각 요청을 한 번만 보내세요. 이전 답에서 나온 항목은 해당 화면에서 클릭하고 content_varies를 true로 표시하세요. 외부 이동은 하지 마세요. 답변 완료를 확인할 때 wait_until에 quiet_ms와 충분한 timeout_ms를 주세요. 화면이 바뀐 후에는 새 id를 확인하세요. 필수 대기도 kept에 포함하세요.",
+      },
       outcome,
       browserTools(s, history, rec),
       (x) => {
@@ -117,6 +147,13 @@ export async function discover(
     rec.keep(result.kept.map((k) => k.log_id));
     await rec.save();
   }
+  const finalScreen = await s.observe();
+  writeFileSync(join(p.dir, "scenario-end.png"), finalScreen.screenshot);
+  p.log("outcome", {
+    outcome: result.outcome,
+    actions: history.length,
+    kept: result.kept.length,
+  });
   p.write("scenario", scenario);
   return result;
 }

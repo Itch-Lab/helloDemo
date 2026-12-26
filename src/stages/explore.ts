@@ -92,7 +92,8 @@ export function browserTools(
       },
     },
     wait_until: {
-      description: "조건이 될 때까지 기다린 뒤 화면과 log_id 반환",
+      description:
+        "조건이 될 때까지 기다린 뒤 화면과 log_id 반환. 동적 응답이 끝나면 나타나는 요소를 visible로 확인하고 생성 응답 대기는 timeout_ms 120000을 사용하세요. 이미 발생한 변화도 이전 log_id만 재생할 때 충분히 기다릴 수 있어야 합니다.",
       schema: z.strictObject({
         kind: z.enum(["visible", "hidden", "text_stable", "idle", "url"]),
         id: z.int().optional(),
@@ -104,9 +105,14 @@ export function browserTools(
         execute({
           action: "wait",
           until: condition.parse({
+            ...(["idle", "text_stable"].includes(c.kind)
+              ? { quiet_ms: 1200 }
+              : {}),
             timeout_ms: p.cfg.limits.wait_timeout_ms,
             ...c,
-            ...(id === undefined ? {} : { target: s.refs[id] }),
+            ...(id === undefined || ["idle", "url"].includes(c.kind)
+              ? {}
+              : { target: s.refs[id] }),
           }),
         }),
     },
