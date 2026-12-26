@@ -1,3 +1,4 @@
+import type {Recorder} from '../replay/recorder.js'
 import {z} from 'zod'
 import {PNG} from 'pngjs'
 import {Session,find,type Step} from '../browser/session.js'
@@ -17,14 +18,14 @@ export function resize(input:Buffer){
 export type RecordStep=Partial<Step>&Pick<Step,'action'>
 const flat=z.strictObject({role:z.string(),name:z.string().optional(),use_name:z.boolean(),nth:z.int().nonnegative()})
 const target=flat.extend({scope:z.array(flat.extend({scope:z.array(flat).max(0)}))})
-export function browserTools(s:Session,history:RecordStep[]=[]){
+export function browserTools(s:Session,history:RecordStep[]=[],recorder?:Recorder){
  const p=s.p
  const observe=async(log_id?:number)=>{
   const {structure,screenshot}=await s.observe()
   return [{type:'text',text:JSON.stringify({log_id,screen:JSON.parse(structure)})},{type:'image',source:{type:'base64',media_type:'image/png',data:resize(screenshot)}}]
  }
  async function execute(x:RecordStep){
-  const {permission_id}=await s.perform(x)
+  const {permission_id}=await (recorder?recorder.action(x):s.perform(x))
   return observe(history.push({...x,permission_id}))
  }
  const tools:Record<string,Tool>={

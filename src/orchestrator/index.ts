@@ -15,6 +15,7 @@ export class Run extends Project{
  logfile=''
  message=''
  from?:Stage
+ mismatches=0
  say=(...msg:unknown[])=>console.log(...msg)
  redact(s:string){
   for(const [k,v] of this.secrets)if(v)s=s.replaceAll(v,'[secret:'+k+']')
@@ -76,7 +77,7 @@ export async function cli(args:string[],registry:Registry={},base=resolve('proje
   if(!p.from)return finish(0,'acetate status')
  }
  if(v.from)p.from=stage.parse(v.from)
- if(p.from)p.rerun(state,p.from)
+ if(p.from){p.rerun(state,p.from);p.from=undefined}
  const user=cmd==='input'?'inputs':cmd==='select'?'selection':undefined
  if(user){
   current=user
@@ -123,6 +124,7 @@ export async function cli(args:string[],registry:Registry={},base=resolve('proje
    st.status='running';st.attempts++;p.save();p.log('start',{id,attempt:st.attempts});say(prefix+' ...')
    try{
     await fn(p)
+    if(p.from){p.rerun(state,p.from);p.from=undefined;p.save();break}
     for(const k of stages[id][1]){
      if(!p.has(k))throw Error()
      if(!k.endsWith('.mp4'))p.check(k as Key,p.read(k as Key))

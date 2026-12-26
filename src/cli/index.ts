@@ -5,4 +5,5 @@ import {explore} from '../stages/explore.js'
 import {scenario} from '../stages/finder.js'
 import {script} from '../stages/narrator.js'
 import {render} from '../renderer/index.js'
-process.exitCode=await cli(process.argv.slice(2),{scenario,script,render,brief:communicate,chat:communicate,'feature-map':p=>explore(p),requirements:p=>explore(p,true)})
+import {replay} from '../replay/index.js'
+process.exitCode=await cli(process.argv.slice(2),{scenario,script,render,replay,brief:communicate,chat:communicate,'feature-map':p=>explore(p),requirements:p=>explore(p,true)})

@@ -108,7 +108,7 @@ export class Session{
   }
   return {structure:this.p.redact(JSON.stringify({...rows,url:this.page.url(),dialogs:this.dialogs.splice(0)})),screenshot}
  }
- async perform(x:Partial<Step>&Pick<Step,'action'>){
+ async perform(x:Partial<Step>&Pick<Step,'action'>,before?:()=>void){
   const {action,target}=x
   const loc=target?find(this.page,target):undefined
   const info:Info=loc?await loc.evaluate((el,a)=>{
@@ -127,10 +127,11 @@ export class Session{
   }
   const value=x.value_ref?this.p.secrets.get(x.value_ref)??this.p.read('inputs').values[x.value_ref]:x.value
   this.page.setDefaultTimeout(5000)
+  before?.()
   switch(action){
    case 'open':await this.page.goto(x.url!,{waitUntil:'domcontentloaded',timeout:30000});break
    case 'click':await loc!.click();break
-   case 'fill':if(value===undefined)throw Error();await loc!.fill(value);break
+   case 'fill':if(value===undefined)throw Error();if(this.actor==='replay'&&!x.value_ref&&this.p.cfg.pacing.type_ms_per_char){await loc!.fill('');await loc!.pressSequentially(value,{delay:this.p.cfg.pacing.type_ms_per_char})}else await loc!.fill(value);break
    case 'hover':await loc!.hover();break
    case 'select':await loc!.selectOption(value!);break
    case 'scroll':await loc!.scrollIntoViewIfNeeded();break
