@@ -74,7 +74,7 @@ test("H264 render", () => {
       samples: [
         { t_ms: 0, box: { x: 100, y: 100, w: 100, h: 100 } },
         { t_ms: 4000, box: { x: 300, y: 100, w: 100, h: 100 } },
-        { t_ms: 5000, box: null },
+        { t_ms: 4300, box: null },
       ],
     },
   ];
@@ -124,6 +124,7 @@ test("H264 render", () => {
   for (const [img, x] of [
     [a, 100],
     [b, 300],
+    [frame(2.5), 300], // Last visible frame can outlive its DOM node.
   ] as const) {
     expect(Math.abs(img[at(x + 40, 150)] - img[at(x + 50, 150)])).toBeLessThan(
       20,

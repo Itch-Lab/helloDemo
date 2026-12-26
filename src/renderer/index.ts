@@ -74,18 +74,41 @@ export function finalTime(t: number, ranges: Range[]) {
 const between = (a: number, b: number) =>
   "gte(t," + a / 1000 + ")*lt(t," + b / 1000 + ")";
 const on = (a: number, b: number) => ":enable='" + between(a, b) + "'";
-function masking(log: Log) {
-  let graph = "[0:v]null";
-  let i = 0;
-  for (const { samples } of log.masks) {
+function masking(log: Log, input = "[0:v]null") {
+  let graph = "";
+  const bands = log.masks
+    .filter((m) => m.mask_id.startsWith("contact-"))
+    .flatMap((m) => m.samples.filter((s) => s.box && s.box.h >= 100));
+  for (const { samples, mask_id } of log.masks) {
     for (let j = 0; j < samples.length; j++) {
-      const { t_ms, box } = samples[j];
+      let { t_ms, box } = samples[j];
       if (!box) continue;
       while (
         j + 1 < samples.length &&
         JSON.stringify(box) === JSON.stringify(samples[j + 1].box)
       )
         j++;
+      // Do not let a contact line inside a document extend into another pane.
+      if (mask_id.startsWith("contact-") && box.h < 100) {
+        const line = box;
+        const band = bands.find(
+          (s) =>
+            Math.abs(s.t_ms - t_ms) < 200 &&
+            s.box &&
+            line.y >= s.box.y &&
+            line.y + line.h <= s.box.y + s.box.h &&
+            line.x + line.w / 2 >= s.box.x &&
+            line.x + line.w / 2 <= s.box.x + s.box.w,
+        )?.box;
+        if (band)
+          box = {
+            ...line,
+            x: Math.max(line.x, band.x),
+            w:
+              Math.min(line.x + line.w, band.x + band.w) -
+              Math.max(line.x, band.x),
+          };
+      }
       const x = Math.max(0, Math.floor((box.x - 8) / 2) * 2),
         y = Math.max(0, Math.floor((box.y - 8) / 2) * 2);
       const w =
@@ -95,33 +118,25 @@ function masking(log: Log) {
           y;
       if (w < 2 || h < 2) continue;
       const time = on(
-        Math.max(0, t_ms - 100),
-        samples[j + 1]?.t_ms ?? log.video.duration_ms,
+        Math.max(0, t_ms - 450),
+        (samples[j + 1]?.t_ms ?? log.video.duration_ms) +
+          (samples[j + 1]?.box ? 0 : 550),
       );
-      graph +=
-        ",split[a" +
-        i +
-        "][b" +
-        i +
-        "];[b" +
-        i +
-        "]crop=" +
-        [w, h, x, y].join(":") +
-        ",gblur=sigma=24:steps=3[c" +
-        i +
-        "];[a" +
-        i +
-        "][c" +
-        i +
-        "]overlay=" +
-        x +
-        ":" +
-        y +
-        time;
-      i++;
+      graph += ",drawbox=" + [x, y, w, h, "white", "fill"].join(":") + time;
     }
   }
-  return graph;
+  if (!graph) return input;
+  // Construct one binary mask for all samples. Chaining split/overlay per
+  // rectangle causes an exponential number of frame requests in FFmpeg.
+  return (
+    input +
+    ",format=yuv420p,split=3[base][soft][map];" +
+    "[soft]scale=240:136,gblur=sigma=3:steps=2,scale=1920:1080[blur];" +
+    "[map]lutyuv=y=0:u=0:v=0" +
+    graph +
+    ",lutyuv=y=val*2:u=val*2:v=val*2[mask];" +
+    "[base][blur][mask]maskedmerge"
+  );
 }
 function runGraph(p: Run, input: string, graph: string, args: string[]) {
   writeFileSync(join(p.dir, "filters.txt"), graph + "[out]");
@@ -250,13 +265,12 @@ export function frames(p: Run, kind: "raw" | "final") {
     );
     groups.set(n, [...(groups.get(n) ?? []), t]);
   }
-  const g =
-    (raw ? masking(log) : "[0:v]null") +
-    ",select='" +
+  const selected =
+    "[0:v]select='" +
     [...groups.keys()].map((n) => "eq(n," + n + ")").join("+") +
-    "',scale=" +
-    width +
-    ":-2";
+    "'";
+  const g =
+    (raw ? masking(log, selected) : selected) + ",scale=" + width + ":-2";
   runGraph(p, kind + ".mp4", g, [
     "-fps_mode",
     "vfr",

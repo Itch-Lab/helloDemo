@@ -7,6 +7,84 @@ import type { Page, CDPSession } from "playwright";
 import { find, type Session, type Step } from "../browser/session.js";
 import { ffmpeg, encode, type Log } from "../renderer/index.js";
 import type { Target } from "../schemas/index.js";
+// Bound text by its visual line. In many PDF readers only the canvas is
+// exposed, so cover the author/contact band while page one is in view.
+export async function contactRegions(page: Page) {
+  return page.evaluate(() => {
+    const boxes: { x: number; y: number; w: number; h: number }[] = [];
+    const add = (x: number, y: number, w: number, h: number) => {
+      const right = Math.min(innerWidth, x + w),
+        bottom = Math.min(innerHeight, y + h);
+      x = Math.max(0, x);
+      y = Math.max(0, y);
+      if (right > x && bottom > y)
+        boxes.push({
+          x: Math.floor(x),
+          y: Math.floor(y),
+          w: Math.ceil(right - x),
+          h: Math.ceil(bottom - y),
+        });
+    };
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    const range = document.createRange();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent ?? "";
+      if (
+        !text.includes("@") ||
+        n.parentElement?.closest("script,style,noscript")
+      )
+        continue;
+      for (const match of text.matchAll(/@/g)) {
+        range.setStart(n, match.index);
+        range.setEnd(n, match.index + 1);
+        const r = range.getBoundingClientRect();
+        if (r.width && r.height) {
+          const page = Array.from(document.querySelectorAll("canvas"))
+            .map((c) => c.getBoundingClientRect())
+            .find(
+              (c) =>
+                c.left <= r.left &&
+                c.right >= r.right &&
+                c.top <= r.top &&
+                c.bottom >= r.bottom,
+            );
+          const left = Math.max(page?.left ?? 0, r.left - 500);
+          add(
+            left,
+            r.top - 2,
+            Math.min(page?.right ?? innerWidth, r.right + 500) - left,
+            r.height + 4,
+          );
+        }
+      }
+    }
+    for (const canvas of document.querySelectorAll("canvas")) {
+      const r = canvas.getBoundingClientRect();
+      if (
+        r.width < 480 ||
+        r.height < r.width ||
+        r.top < -r.height * 0.35 ||
+        r.top >= innerHeight
+      )
+        continue;
+      // Prefer the actual text layer to an estimated band.
+      if (
+        !boxes.some(
+          (b) =>
+            b.x < r.right &&
+            b.x + b.w > r.left &&
+            b.y > r.top &&
+            b.y < r.bottom,
+        )
+      )
+        add(r.left, r.top + r.height * 0.16, r.width, r.height * 0.1);
+    }
+    return boxes.slice(0, 32);
+  });
+}
 type Sample = Log["masks"][number]["samples"][number];
 export class Recorder {
   start = 0;
@@ -41,6 +119,21 @@ export class Recorder {
     if (this.busy) return;
     this.busy = true;
     try {
+      const at = this.now();
+      const contacts = await contactRegions(this.s.page).catch(() => []);
+      const count = Math.max(
+        contacts.length,
+        this.log.masks.filter((m) => m.mask_id.startsWith("contact-")).length,
+      );
+      for (let i = 0; i < count; i++) {
+        const id = "contact-" + i;
+        let mask = this.log.masks.find((m) => m.mask_id === id);
+        if (!mask) {
+          mask = { mask_id: id, samples: [] };
+          this.log.masks.push(mask);
+        }
+        mask.samples.push({ t_ms: at, box: contacts[i] ?? null });
+      }
       await Promise.all(
         [...this.masks].map(async ([id, loc]) => {
           let mask = this.log.masks.find((x) => x.mask_id === id);
@@ -171,6 +264,22 @@ export class Recorder {
           ...entry.pointer,
           t_ms: entry.t_start_ms,
         });
+      }
+      if (step.action === "wait" && this.s.actor === "replay") {
+        // A hidden condition can be true before a late loading indicator mounts.
+        await delay(1100);
+        if (step.until?.kind === "hidden") {
+          await find(s.page, step.until.target).waitFor({
+            state: "hidden",
+            timeout: step.until.timeout_ms,
+          });
+        }
+        const busy = s.page.locator(
+          '[aria-busy="true"]:visible,[role="progressbar"]:visible,[role="status"]:visible',
+        );
+        const deadline = Date.now() + 9000;
+        while (Date.now() < deadline && (await busy.count())) await delay(200);
+        await delay(3000);
       }
       await delay(Math.max(0, min - (this.now() - entry.t_start_ms)));
       return result;

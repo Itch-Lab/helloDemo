@@ -6,6 +6,7 @@ import { Session } from "../src/browser/session";
 import { Run } from "../src/orchestrator";
 import { Project, initial, config } from "../src/schemas";
 import { ff } from "../src/renderer";
+import { contactRegions } from "../src/replay/recorder";
 import { recordReplay } from "../src/replay";
 import { data, fake } from "./data";
 const url = "https://timing-test.invalid/";
@@ -43,6 +44,13 @@ test("actual click time, scrolling masks, pacing and recovery", async () => {
   });
   const session = await Session.start(p, "replay");
   try {
+    await session.page.setContent(
+      '<canvas width="700" height="900"></canvas><span style="position:absolute;left:100px;top:180px">writer@example.org</span>',
+    );
+    const contacts = await contactRegions(session.page);
+    expect(contacts).toHaveLength(1);
+    expect(contacts[0].h).toBeLessThan(60);
+    expect(contacts[0].x + contacts[0].w).toBeLessThanOrEqual(708);
     await session.page.route(url, (r) =>
       r.fulfill({
         contentType: "text/html",

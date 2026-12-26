@@ -1,7 +1,7 @@
 import { Session, type Step } from "../browser/session.js";
 import { Recorder } from "./recorder.js";
 import { Pause, type Run } from "../orchestrator/index.js";
-import { discover } from "../stages/finder.js";
+import { discover, stableStep } from "../stages/finder.js";
 import type { Log } from "../renderer/index.js";
 function times(p: Run, log: Log) {
   log.line_times = p.read("script").lines.map((line) => {
@@ -33,7 +33,8 @@ export async function recordReplay(
   await recorder.begin();
   const prefix: Step[] = [];
   try {
-    for (const step of scenario.steps) {
+    for (const recorded of scenario.steps) {
+      const step = stableStep(recorded);
       const line = lines.find((l) => l.step_ids.at(-1) === step.id);
       const start =
         recorder.log.entries.find((e) => e.step_id === line?.step_ids[0])
@@ -46,10 +47,19 @@ export async function recordReplay(
           : 0,
       );
       await recorder.action(step, min);
+      if (prefix.length === scenario.steps.length - 1) {
+        await s.page.waitForTimeout(2500);
+        recorder.log.entries.at(-1)!.t_end_ms = recorder.now();
+      }
       prefix.push(step);
+      p.log("replayed", { step: step.id });
     }
   } catch (e) {
     clearInterval(recorder.timer);
+    p.log("mismatch", {
+      index: prefix.length,
+      reason: e instanceof Error ? e.name : "unknown",
+    });
     if (
       e instanceof Pause ||
       !(e instanceof Error) ||

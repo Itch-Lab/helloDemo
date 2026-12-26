@@ -1,8 +1,6 @@
-> Claude API 인증이 없어 실서비스 검증이 막혔습니다. ANTHROPIC_API_KEY를 환경 변수에 설정하거나 ant auth login 후 미확인 항목을 실행하세요. task-09까지의 실제 결과가 필요합니다.
-
 # task-11: Replay
 
-상태: 막힘
+상태: 완료
 
 ## 목표와의 연결
 
@@ -41,5 +39,9 @@ task-08, task-09, task-10
 - [x] 어긋남: 시나리오의 대상이 없는 조각 HTML에서 이어서 찾기가 불린다(가짜 Scenario Finder).
 - [x] 어긋남이 두 번이면 `force_direct`가 켜지고 `scenario`부터 다시 실행되어, `scenario.json`이 `mode: "direct"`이고 `action-log.json`에 `keep: false`인 구간이 있다(가짜 Scenario Finder).
 - [x] 조작 검사가 거부하는 동작이 든 시나리오는 그 동작을 실행하지 않고 실패한다.
-- [ ] 실제 실행: task-09까지 끝난 프로젝트에서 `acetate run`을 하면 `raw.mp4`(1920x1080)와 스키마에 맞는 `action-log.json`이 생긴다.
-- [ ] `frames/raw/`를 직접 보고 확인: 시나리오의 동작이 순서대로 보이고 마지막 장면에 요약 답이 있다.
+- [x] 실제 실행: task-09까지 끝난 프로젝트에서 `acetate run`을 하면 `raw.mp4`(1920x1080)와 스키마에 맞는 `action-log.json`이 생긴다.
+- [x] `frames/raw/`를 직접 보고 확인: 시나리오의 동작이 순서대로 보이고 마지막 장면에 요약 답이 있다.
+
+## 결과
+
+개인 구독을 연결한 프로젝트에서 `run --from replay`로 11개 동작을 재생했다. ffprobe로 raw.mp4의 H.264, 1920×1080, 70초를 확인했다. action-log.json 검증과 타입 검사, 테스트 38개가 통과했다. frames/raw의 46장을 대조했다. 7788.jpg 질문, 33174.jpg 응답, 36000.jpg 논문, 44000.jpg 본문을 거쳐 69982.jpg에서 오른쪽 요약 답변과 출처를 확인했다. 성공 동작만 재생하고 가림을 유지했다. 서비스별 코드와 범위 밖 기능은 추가하지 않았다.
