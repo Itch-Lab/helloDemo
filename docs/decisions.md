@@ -74,3 +74,8 @@
 - 정한 것: JSON 상태 출력에는 stages와 pending도 포함한다.
 - 이유: 단계 실행과 CLI 중단 및 재개에 필요한 범위로 한정한다.
 - 되돌리는 방법: 해당 task 커밋을 되돌린다.
+
+### 2026-12-26 task-04: Claude 도구 루프와 인증 대기 처리
+- 정한 것: @anthropic-ai/sdk 1.25.0 Apache-2.0. beta.messages.stream, fallbacks default, output_config.format으로 도구 루프의 최종 응답까지 받는다. 등록 도메인 검사에 사용할 tldts 7.0.19 MIT도 설치했다.
+- 이유: Claude 도구 루프와 인증 대기 처리에 필요한 범위로 한정한다.
+- 되돌리는 방법: 해당 task 커밋을 되돌린다.

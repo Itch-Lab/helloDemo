@@ -12,7 +12,9 @@
     "test": "vitest run --no-file-parallelism --testTimeout=30000"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "playwright": "1.56.1",
+    "tldts": "7.0.19",
     "zod": "4.1.12"
   },
   "devDependencies": {
