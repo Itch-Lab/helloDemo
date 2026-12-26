@@ -339,3 +339,5 @@ Editor와 Reviewer에게 줄 장면 이미지다. `frames/raw/`는 `raw.mp4`에�
 실행마다 `logs/<YYYYMMDD-HHmmss>.jsonl` 하나를 쓴다. 한 줄이 한 사건이다(단계 시작과 끝, 도구 호출과 판정, API 사용량). 민감한 값은 `[secret:<name>]`으로 바꿔 쓴다.
 
 검증 구현은 src/schemas/index.ts에 있다. cut과 동작 구간은 겹치지 않게 하고 끝 시각은 제외한다. feature-map의 brief.json 해시는 URL 문자열의 SHA-256이다.
+
+허가나 입력 오류가 아닌 명시적 사용자 대기 상태에서는 기존 파일이 있어도 사용자가 select 또는 input 명령으로 다시 제출할 때까지 기다린다.
