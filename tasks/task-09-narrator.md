@@ -1,8 +1,6 @@
-> Claude API 인증이 없어 실서비스 검증이 막혔습니다. ANTHROPIC_API_KEY를 환경 변수에 설정하거나 ant auth login 후 미확인 항목을 실행하세요. task-08의 시나리오가 필요합니다.
-
 # task-09: Narrator
 
-상태: 막힘
+상태: 완료
 
 ## 목표와의 연결
 
@@ -25,7 +23,11 @@ task-04. 실제 실행은 task-08의 `scenario.json`이 있어야 한다.
 
 - [x] `npm run typecheck`와 `npm test`가 통과한다.
 - [x] 가짜 클라이언트 테스트: 시나리오에 없는 `step_ids`, 순서가 뒤바뀐 줄, 40자를 넘는 줄은 각각 다시 받는다.
-- [ ] 실제 실행: task-08의 프로젝트에서 `acetate run`을 하면 `script.json`이 스키마와 교차 검증에 맞다.
-- [ ] `script.json`의 `language`가 `brief.json`과 같다.
-- [ ] 직접 읽어 확인: `content_varies`인 동작에 붙은 줄에 그 실행에서 나온 논문 제목이나 이름이 없다.
-- [ ] 직접 읽어 확인: 각 줄이 그 줄의 동작들이 하는 일(`intent`)과 맞다.
+- [x] 실제 실행: task-08의 프로젝트에서 `acetate run`을 하면 `script.json`이 스키마와 교차 검증에 맞다.
+- [x] `script.json`의 `language`가 `brief.json`과 같다.
+- [x] 직접 읽어 확인: `content_varies`인 동작에 붙은 줄에 그 실행에서 나온 논문 제목이나 이름이 없다.
+- [x] 직접 읽어 확인: 각 줄이 그 줄의 동작들이 하는 일(`intent`)과 맞다.
+
+## 결과
+
+요청서와 한국어 대본의 언어가 ko로 일치했다. 11개 동작에 붙은 다섯 줄을 확인했다. s5를 가리키는 셋째 줄은 논문 제목이나 저자를 적지 않고 답변 속 논문을 여는 목적을 설명한다.
