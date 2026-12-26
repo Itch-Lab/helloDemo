@@ -42,7 +42,7 @@ export function browserTools(
     return [
       {
         type: "text",
-        text: JSON.stringify({ log_id, screen: JSON.parse(structure) }),
+        text: JSON.stringify({ log_id, screen: compact(structure) }),
       },
       {
         type: "image",
@@ -143,7 +143,7 @@ export async function explore(p: Run, requirements = false) {
         tools,
         (x) => {
           if (
-            x.url !== url ||
+            new URL(x.url).href !== new URL(url).href ||
             !s.refs.length ||
             !x.features.length ||
             x.features.some((f) => !s.allowed(f.entry.url))
@@ -162,7 +162,13 @@ export async function explore(p: Run, requirements = false) {
       const result = await generate(
         p,
         2,
-        { features, url: p.state.url },
+        {
+          features,
+          url: p.state.url,
+          request: p.read("brief"),
+          guidance:
+            "기능이 여러 번 선택되면 요청 흐름에 따라 각 입력의 이름을 분리하세요. 이전 화면의 결과에서 고를 대상은 미리 입력받지 않습니다. 가림 대상은 관찰한 요소의 role, nth를 사용하고 범위가 없으면 scope: []입니다.",
+        },
         schema,
         tools,
         (x) => {
@@ -178,4 +184,47 @@ export async function explore(p: Run, requirements = false) {
   } finally {
     await s.close();
   }
+}
+
+export function compact(structure: string) {
+  const screen = JSON.parse(structure);
+  // Preserve the element numbers used by act, including useful scroll targets.
+  const out = screen.out as {
+    id: number;
+    role: string;
+    name: string;
+    text: string;
+    nth: number;
+    box: { x: number; y: number; w: number; h: number };
+    state: { disabled: boolean; expanded: string | null; checked?: boolean };
+  }[];
+  const visible = out.filter(
+    ({ box: b }) => b.x + b.w > 0 && b.y + b.h > 0 && b.x < 1920 && b.y < 1080,
+  );
+  const controls = out.filter((r) =>
+    ["textbox", "searchbox", "combobox", "tab", "menuitem"].includes(r.role),
+  );
+  const rows = [
+    ...new Set([
+      ...visible,
+      ...controls,
+      ...out.slice(0, 10),
+      ...out.slice(-8),
+    ]),
+  ].slice(0, 130);
+  return {
+    ...screen,
+    text: screen.text.slice(0, 4500),
+    out: rows.map(({ id, role, name, text, nth, box, state }) => ({
+      id,
+      role,
+      nth,
+      name: name.slice(0, 110),
+      text: text !== name ? text.slice(0, 160) : undefined,
+      box: Object.values(box).map(Math.round),
+      disabled: state.disabled || undefined,
+      expanded: state.expanded ?? undefined,
+      checked: state.checked,
+    })),
+  };
 }
