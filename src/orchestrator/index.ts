@@ -86,7 +86,7 @@ export async function cli(args:string[],registry:Registry={},base=resolve('proje
   state.stages[user].status='pending'
   await registry[user]?.(p)
  }
- let announced=false
+ let announced=false,failures=0
  for(;;){
   const [id]=p.plan(state)
   p.save()
@@ -128,6 +128,23 @@ export async function cli(args:string[],registry:Registry={},base=resolve('proje
     for(const k of stages[id][1]){
      if(!p.has(k))throw Error()
      if(!k.endsWith('.mp4'))p.check(k as Key,p.read(k as Key))
+    }
+    if(id==='review'){
+     const review=p.read('review')
+     if(review.verdict==='fail'){
+      const from=ids.find(i=>review.issues.some(issue=>issue.rerun_from===i))
+      if(!from)throw Error('재실행 단계 누락')
+      if(++failures>=p.cfg.limits.stage_attempts)throw new Pause('limit','검수 실패 시도 상한')
+      p.rerun(state,from)
+      if(from==='inputs'||from==='selection'){
+       state.stages[from].status='waiting_user'
+       p.save()
+       return finish(0,from==='inputs'?'acetate input --mask all':'acetate select <기능 id...>')
+      }
+      p.save()
+      
+      break
+     }
     }
     Object.assign(st,{status:'done',error:undefined,input_hashes:p.hashes(id),output_hashes:p.hashes(id,1)})
     p.save();p.log('done',{id});say(prefix+' 완료 ('+Math.round((Date.now()-start)/1000)+'초)')
