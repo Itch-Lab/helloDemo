@@ -2,6 +2,7 @@ import {appendFileSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync} f
 import {join,resolve} from 'node:path'
 import {parseArgs} from 'node:util'
 import {Project,ids,stages,stage,initial,config,brief,filename,type Stage,type Data,type Key} from '../schemas/index.js'
+import {collect} from '../tools/input.js'
 import {login} from '../browser/profile.js'
 export class Pause extends Error{
  constructor(public kind:Data<'pending'>['kind'],message:string,public resume='문제를 해결한 뒤 acetate run'){super(message)}
@@ -80,7 +81,7 @@ export async function cli(args:string[],registry:Registry={},base=resolve('proje
  if(user){
   current=user
   if(user==='selection')p.write('selection',{feature_ids:rest})
-  else p.write('inputs',{values:{},mask_ids:[],sensitive_names:[]})
+  else await collect(p,v.set,v.mask)
   state.stages[user].status='pending'
   await registry[user]?.(p)
  }

@@ -2,6 +2,7 @@ import type {Page,Locator} from 'playwright'
 import {openProfile} from './profile.js'
 import {guard,inside,type Actor,type Info} from '../guard/index.js'
 import {Pause,type Run} from '../orchestrator/index.js'
+import {authorize,requestInput} from '../tools/input.js'
 import {condition,type Target,type Data} from '../schemas/index.js'
 import {setTimeout as delay} from 'node:timers/promises'
 export type Step=Data<'scenario'>['steps'][number]
@@ -73,7 +74,7 @@ export class Session{
   const decision=guard(this.actor,action,info,url,this.p.state.url,this.p.read('permissions'),permission)
   this.p.log('guard',{action,decision,actor:this.actor})
   if(decision==='deny')throw Error('거부')
-  if(decision==='permission')throw new Pause('permission','허가 필요 '+action,'permissions.json의 allow에 허가 추가 후 acetate run')
+  if(decision==='permission')return authorize(this.p,action,info,url)
   return decision==='allow'?undefined:decision
  }
  async observe(){
@@ -96,8 +97,15 @@ export class Session{
    }
    return {out,text:document.body.innerText.slice(0,16000)}
   })
-  this.refs=rows.out.map(({role,name,nth})=>({role,name,nth,scope:[],use_name:false}))
-  const screenshot=await this.page.screenshot({mask:this.masks,maskColor:'#222'})
+  this.refs=rows.out.map(({role,name,nth})=>({role,name:this.p.redact(name),nth,scope:[],use_name:false}))
+  const masks=[...this.masks,...Array.from(this.p.secrets.values(),v=>this.page.getByText(v))]
+  const screenshot=await this.page.screenshot({mask:masks,maskColor:'#222'})
+  for(const el of masks){
+   const b=await el.first().boundingBox({timeout:100}).catch(()=>null)
+   for(const row of rows.out){
+    if(b&&Math.abs(b.x-row.box.x)<1&&Math.abs(b.y-row.box.y)<1){row.text=row.name='[masked]';break}
+   }
+  }
   return {structure:this.p.redact(JSON.stringify({...rows,url:this.page.url(),dialogs:this.dialogs.splice(0)})),screenshot}
  }
  async perform(x:Partial<Step>&Pick<Step,'action'>){
@@ -112,6 +120,11 @@ export class Session{
   if(action==='press'&&!loc&&x.key==='Enter')info.submit=info.password=true
   const permission_id=await this.check(action,info,x.permission_id)
   const box=await loc?.boundingBox()
+  if(x.value_ref){
+   if(!this.p.read('requirements').inputs.some(i=>i.name===x.value_ref))throw Error()
+   await requestInput(this.p,x.value_ref)
+   if(this.p.secrets.has(x.value_ref)&&loc)this.masks.push(loc)
+  }
   const value=x.value_ref?this.p.secrets.get(x.value_ref)??this.p.read('inputs').values[x.value_ref]:x.value
   this.page.setDefaultTimeout(5000)
   switch(action){
