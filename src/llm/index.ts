@@ -39,6 +39,7 @@ function format(schema: z.ZodType) {
   const raw = z.toJSONSchema(schema, { target: "draft-7" });
   return JSON.parse(
     JSON.stringify(raw, (k, v) =>
+      typeof v === "object" && v !== null ? v :
       [
         "$schema",
         "minimum",
