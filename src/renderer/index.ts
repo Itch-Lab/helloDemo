@@ -12,6 +12,14 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Run } from "../orchestrator/index.js";
 import type { Data } from "../schemas/index.js";
+import {
+  applyZoomPreference,
+  cursorFilter,
+  cursorStrip,
+  sumFilters,
+  zoomFilter,
+} from "./motion.js";
+export { sumFilters };
 export type Log = Data<"action-log">;
 type Range = { t_start_ms: number; t_end_ms: number };
 export function verifyBuild(version: string) {
@@ -29,11 +37,12 @@ export function ffmpeg(p: Run) {
   );
   return path;
 }
-export function ff(p: Run, args: string[]) {
+export function ff(p: Run, args: string[], input?: Buffer) {
   return execFileSync(ffmpeg(p), ["-v", "error", "-y", ...args], {
     cwd: p.dir,
     windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"],
+    input,
+    stdio: [input ? "pipe" : "ignore", "pipe", "pipe"],
     maxBuffer: 64 * 1024 * 1024,
   });
 }
@@ -138,80 +147,57 @@ function masking(log: Log, input = "[0:v]null") {
     "[base][blur][mask]maskedmerge"
   );
 }
-function runGraph(p: Run, input: string, graph: string, args: string[]) {
+function runGraph(
+  p: Run,
+  input: string,
+  graph: string,
+  args: string[],
+  cursor = false,
+) {
   writeFileSync(join(p.dir, "filters.txt"), graph + "[out]");
-  ff(p, [
-    "-i",
-    input,
-    "-filter_complex_threads",
-    "4",
-    "-/filter_complex",
-    "filters.txt",
-    "-map",
-    "[out]",
-    ...args,
-  ]);
+  ff(
+    p,
+    [
+      "-i",
+      input,
+      ...(cursor
+        ? [
+            "-f",
+            "image2pipe",
+            "-framerate",
+            "30",
+            "-c:v",
+            "png",
+            "-i",
+            "pipe:0",
+          ]
+        : []),
+      "-filter_complex_threads",
+      "4",
+      "-/filter_complex",
+      "filters.txt",
+      "-map",
+      "[out]",
+      ...args,
+    ],
+    cursor ? cursorStrip() : undefined,
+  );
 }
 export function render(p: Run) {
   const log = p.read("action-log"),
-    plan = p.read("edit-plan"),
+    plan = applyZoomPreference(p.read("edit-plan"), p.read("brief")),
     script = p.read("script");
   p.check("edit-plan", plan);
   const ranges = cuts(log, plan);
   let g = masking(log);
-  const path = log.pointer_path;
-  for (const [i, pt] of path.entries()) {
-    const time = on(pt.t_ms, path[i + 1]?.t_ms ?? log.video.duration_ms);
+
+  for (const op of plan.ops) {
+    if (op.type !== "highlight") continue;
+    const { x, y, w, h } = op.region;
     g +=
       ",drawbox=" +
-      [pt.x - 5, pt.y - 5, 12, 12, "black", "fill"].join(":") +
-      time +
-      ",drawbox=" +
-      [pt.x - 3, pt.y - 3, 8, 8, "white", "fill"].join(":") +
-      time;
-  }
-  for (const e of log.entries)
-    if (e.pointer && e.action === "click") {
-      const { x, y } = e.pointer;
-      g +=
-        ",drawbox=" +
-        [x - 18, y - 18, 36, 36, "0x23ceff", 4].join(":") +
-        on(e.t_start_ms, e.t_start_ms + 350);
-    }
-  for (const [i, op] of plan.ops.entries()) {
-    if (op.type === "cut") continue;
-    const { x, y, w, h } = op.region,
-      time = on(op.t_start_ms, op.t_end_ms);
-    if (op.type === "highlight")
-      g += ",drawbox=" + [x, y, w, h, "yellow", 6].join(":") + time;
-    else {
-      const scale = Math.min(1, Math.max(w / 1920, h / 1080));
-      const W = Math.max(2, Math.round(960 * scale) * 2),
-        H = Math.max(2, Math.round(540 * scale) * 2);
-      const crop = [
-        W,
-        H,
-        Math.max(0, Math.min(1920 - W, x + (w - W) / 2)),
-        Math.max(0, Math.min(1080 - H, y + (h - H) / 2)),
-      ];
-      g +=
-        ",split[u" +
-        i +
-        "][v" +
-        i +
-        "];[v" +
-        i +
-        "]crop=" +
-        crop.join(":") +
-        ",scale=1920:1080[z" +
-        i +
-        "];[u" +
-        i +
-        "][z" +
-        i +
-        "]overlay=0:0" +
-        time;
-    }
+      [x, y, w, h, "yellow", 6].join(":") +
+      on(op.t_start_ms, op.t_end_ms);
   }
   if (ranges.length)
     g +=
@@ -220,6 +206,9 @@ export function render(p: Run) {
       ")',setpts=N/(" +
       log.video.fps +
       "*TB)";
+  const time = (ms: number) => finalTime(ms, ranges);
+  const pointer = cursorFilter(log, time);
+  g += pointer + zoomFilter(plan, time);
   copyFileSync(p.cfg.subtitle_font, join(p.dir, "subtitle.ttf"));
   try {
     for (const l of log.line_times) {
@@ -232,7 +221,7 @@ export function render(p: Run) {
         ".txt:expansion=none:fontsize=42:fontcolor=white:box=1:boxcolor=black@0.80:boxborderw=18:x=(w-text_w)/2:y=h-130" +
         on(finalTime(l.t_start_ms, ranges), finalTime(l.t_end_ms, ranges));
     }
-    runGraph(p, "raw.mp4", g, [...encode, "rendering.mp4"]);
+    runGraph(p, "raw.mp4", g, [...encode, "rendering.mp4"], !!pointer);
     renameSync(join(p.dir, "rendering.mp4"), p.path("final.mp4"));
   } finally {
     unlinkSync(join(p.dir, "subtitle.ttf"));
@@ -241,18 +230,6 @@ export function render(p: Run) {
       if (existsSync(file)) unlinkSync(file);
     }
   }
-}
-// FFmpeg rejects very deep left-associated sums on long recordings.
-export function sumFilters(terms: string[]): string {
-  if (terms.length < 2) return terms[0] ?? "0";
-  const mid = Math.floor(terms.length / 2);
-  return (
-    "(" +
-    sumFilters(terms.slice(0, mid)) +
-    "+" +
-    sumFilters(terms.slice(mid)) +
-    ")"
-  );
 }
 export function frames(p: Run, kind: "raw" | "final") {
   const log = p.read("action-log"),

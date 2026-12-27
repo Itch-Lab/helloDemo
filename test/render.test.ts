@@ -14,6 +14,37 @@ import {
   encode,
 } from "../src/renderer";
 import { url, data } from "./data";
+import {
+  applyZoomPreference,
+  cursorFilter,
+  zoomFilter,
+} from "../src/renderer/motion";
+
+test("zoom is opt-in and skips flashes", () => {
+  const zoom = {
+    type: "zoom" as const,
+    region: { x: 200, y: 100, w: 50, h: 50 },
+    t_start_ms: 100,
+    t_end_ms: 2300,
+    reason: "detail",
+  };
+  const highlight = { ...zoom, type: "highlight" as const };
+  const plan = { ops: [zoom, highlight] };
+  for (const brief of [data.brief, { ...data.brief, allow_zoom: false }]) {
+    expect(applyZoomPreference(plan, brief).ops).toEqual([highlight]);
+  }
+  expect(
+    applyZoomPreference(plan, { ...data.brief, allow_zoom: true }),
+  ).toEqual(plan);
+  expect(zoomFilter(plan, (ms) => Math.floor(ms / 4))).toBe("");
+});
+test("no cursor for discarded actions", () => {
+  const log = {
+    ...data["action-log"],
+    pointer_path: [{ x: 90, y: 90, t_ms: 120 }],
+  };
+  expect(cursorFilter(log, (ms) => Math.max(0, ms - 200))).toBe("");
+});
 test("reject GPL and nonfree", () => {
   for (const flag of ["gpl", "nonfree"])
     expect(() => verifyBuild("configuration: --enable-" + flag)).toThrow();
@@ -62,6 +93,7 @@ test("H264 render", () => {
     ...encode,
     "raw.mp4",
   ]);
+  p.write("brief", { ...data.brief, allow_zoom: true });
   p.write("scenario", data.scenario);
   p.write("script", {
     ...data.script,
@@ -156,7 +188,19 @@ test("H264 render", () => {
       Math.abs(img[at(x + 120, 150)] - ref[at(x + 120, 150)]),
     ).toBeLessThan(15);
   }
-  expect(b[at(466, 466)]).toBeGreaterThan(180);
+  // Dark arrow, white stroke and an expanding blue ring, even after cutting.
+  expect(b[at(464, 466)]).toBeGreaterThan(200);
+  expect(b[at(471, 476)]).toBeLessThan(50);
+  expect(b[at(440, 466)]).toBeLessThan(160);
+  expect(frame(2.6)[at(440, 466)]).toBeGreaterThan(200);
+  // Tip travels towards the target before the click.
+  expect(frame(1.4)[at(581, 551)]).toBeLessThan(40);
+  expect(frame(1.65)[at(526, 514)]).toBeLessThan(40);
+  expect(frame(1.9)[at(464, 466)]).toBeGreaterThan(200);
+  // Zoom eases in, holds, then restores the original cursor and grid.
+  expect(frame(3.16)[at(360, 360)]).toBeGreaterThan(145);
+  expect(c[at(360, 360)]).toBeLessThan(100);
+  expect(frame(4.1)[at(464, 466)]).toBeGreaterThan(200);
   expect(hi[at(504, 510)]).toBeGreaterThan(160);
   expect(out[at(504, 510)]).toBeLessThan(100);
   const diff = (img: Buffer, y: number) =>

@@ -19,7 +19,10 @@ export const stages = {
     ["raw.mp4", "action-log"],
   ],
   "edit-plan": [["raw.mp4", "action-log", "script", "brief"], ["edit-plan"]],
-  render: [["raw.mp4", "action-log", "edit-plan", "script"], ["final.mp4"]],
+  render: [
+    ["raw.mp4", "action-log", "edit-plan", "script", "brief"],
+    ["final.mp4"],
+  ],
   review: [
     ["final.mp4", "feature-map", "selection", "inputs", "script"],
     ["review"],
@@ -150,6 +153,7 @@ export const schemas = {
     emphasis: a(s),
     avoid: a(s),
     notes: a(s),
+    allow_zoom: b.optional(),
   }),
   "feature-map": o({
     url,

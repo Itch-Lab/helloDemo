@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { generate } from "../llm/index.js";
 import { schemas } from "../schemas/index.js";
 import { selected } from "./explore.js";
+import { applyZoomPreference } from "../renderer/motion.js";
 import { frames } from "../renderer/index.js";
 import type { Run } from "../orchestrator/index.js";
 function images(p: Run, kind: "raw" | "final") {
@@ -24,6 +25,7 @@ function images(p: Run, kind: "raw" | "final") {
 }
 export async function edit(p: Run) {
   const { entries, line_times, video } = p.read("action-log");
+  const brief = p.read("brief");
   const input = {
     entries,
     constraints:
@@ -34,7 +36,8 @@ export async function edit(p: Run) {
     }),
     line_times,
     video,
-    brief: p.read("brief"),
+    brief,
+    zoom_allowed: brief.allow_zoom === true,
     script: p.read("script"),
   };
   const plan = await generate(
@@ -47,7 +50,7 @@ export async function edit(p: Run) {
     undefined,
     images(p, "raw"),
   );
-  p.write("edit-plan", plan);
+  p.write("edit-plan", applyZoomPreference(plan, brief));
 }
 export async function review(p: Run) {
   const { mask_ids, sensitive_names } = p.read("inputs");

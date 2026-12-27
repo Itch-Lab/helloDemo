@@ -40,7 +40,7 @@ projects/<host>-<YYYYMMDD-HHmmss>/
 | `script` | Narrator | AI | `scenario.json`, `brief.json` | `script.json` |
 | `replay` | Replay | 코드 | `scenario.json`, `script.json`, `inputs.json` | `raw.mp4`, `action-log.json` |
 | `edit-plan` | Editor | AI | `raw.mp4`, `action-log.json`, `script.json`, `brief.json` | `edit-plan.json` |
-| `render` | 렌더러 | 코드 | `raw.mp4`, `action-log.json`, `edit-plan.json`, `script.json` | `final.mp4` |
+| `render` | 렌더러 | 코드 | `raw.mp4`, `action-log.json`, `edit-plan.json`, `script.json`, `brief.json` | `final.mp4` |
 | `review` | Reviewer | AI | `final.mp4`, `feature-map.json`, `selection.json`, `inputs.json`, `script.json` | `review.json` |
 
 `feature-map`은 `brief.json`에서 `url`만 읽는다. 그래서 `brief.json`의 다른 필드가 바뀌어도 다시 실행하지 않는다.
@@ -62,6 +62,7 @@ projects/<host>-<YYYYMMDD-HHmmss>/
   tone: string,         // 기본 "간결한 설명체"
   emphasis: string[],   // 강조할 점. 기본 []
   avoid: string[],      // 피할 것. 기본 []
+  allow_zoom?: boolean  // 영상 확대 명시 요청 시에만 true. 생략하면 확대하지 않음
   notes: string[]       // 그 밖의 요청. 수정 요청이 쌓인다. 기본 []
 }
 ```
