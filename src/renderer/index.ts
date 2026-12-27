@@ -19,6 +19,7 @@ import {
   sumFilters,
   zoomFilter,
 } from "./motion.js";
+import { detectStills, renderMap, trimStills, trimmedTime } from "./still.js";
 export { sumFilters };
 export type Log = Data<"action-log">;
 type Range = { t_start_ms: number; t_end_ms: number };
@@ -155,7 +156,7 @@ function runGraph(
   cursor = false,
 ) {
   writeFileSync(join(p.dir, "filters.txt"), graph + "[out]");
-  ff(
+  return ff(
     p,
     [
       "-i",
@@ -221,7 +222,23 @@ export function render(p: Run) {
         ".txt:expansion=none:fontsize=42:fontcolor=white:box=1:boxcolor=black@0.80:boxborderw=18:x=(w-text_w)/2:y=h-130" +
         on(finalTime(l.t_start_ms, ranges), finalTime(l.t_end_ms, ranges));
     }
-    runGraph(p, "raw.mp4", g, [...encode, "rendering.mp4"], !!pointer);
+    // Measure the composed scene, then drop frames after all time-based effects.
+    const metadata = runGraph(
+      p,
+      "raw.mp4",
+      g + detectStills,
+      ["-an", "-f", "null", "-"],
+      !!pointer,
+    );
+    const map = renderMap(metadata.toString("utf8"), log.video.fps);
+    runGraph(
+      p,
+      "raw.mp4",
+      g + trimStills(map, log.video.fps),
+      [...encode, "rendering.mp4"],
+      !!pointer,
+    );
+    p.write("render-map", map);
     renameSync(join(p.dir, "rendering.mp4"), p.path("final.mp4"));
   } finally {
     unlinkSync(join(p.dir, "subtitle.ttf"));
@@ -240,24 +257,28 @@ export function frames(p: Run, kind: "raw" | "final") {
   mkdirSync(dir, { recursive: true });
   for (const file of readdirSync(dir))
     if (/^\d+\.jpg$/.test(file)) unlinkSync(join(dir, file));
-  const duration = finalTime(log.video.duration_ms, ranges);
+  const map = raw ? undefined : p.read("render-map");
+  const time = (t: number) =>
+    map ? trimmedTime(map, log.video.fps, finalTime(t, ranges)) : t;
+  const duration = map
+    ? trimmedTime(map, log.video.fps)
+    : log.video.duration_ms;
   const times = new Set<number>();
   for (let t = 0; t < duration; t += interval_ms) times.add(t);
   for (const e of log.entries)
-    if (e.keep)
-      times.add(Math.min(duration - 1, finalTime(e.t_end_ms, ranges)));
+    if (e.keep) times.add(Math.min(duration - 1, time(e.t_end_ms)));
   // A short caption can fit entirely between two regular samples.
   if (!raw)
     for (const line of log.line_times) {
-      const start = finalTime(line.t_start_ms, ranges),
-        end = finalTime(line.t_end_ms, ranges);
+      const start = time(line.t_start_ms),
+        end = time(line.t_end_ms);
       if (end > start && ![...times].some((t) => t >= start && t + 100 < end))
         times.add(Math.floor((start + end) / 2));
     }
   const groups = new Map<number, number[]>();
   for (const t of [...times].sort((a, b) => a - b)) {
     const n = Math.min(
-      Math.ceil((duration * log.video.fps) / 1000) - 1,
+      (map ? Math.round : Math.ceil)((duration * log.video.fps) / 1000) - 1,
       Math.ceil((t * log.video.fps) / 1000),
     );
     groups.set(n, [...(groups.get(n) ?? []), t]);

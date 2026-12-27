@@ -21,10 +21,10 @@ export const stages = {
   "edit-plan": [["raw.mp4", "action-log", "script", "brief"], ["edit-plan"]],
   render: [
     ["raw.mp4", "action-log", "edit-plan", "script", "brief"],
-    ["final.mp4"],
+    ["final.mp4", "render-map"],
   ],
   review: [
-    ["final.mp4", "feature-map", "selection", "inputs", "script"],
+    ["final.mp4", "render-map", "feature-map", "selection", "inputs", "script"],
     ["review"],
   ],
 } as const;
@@ -246,6 +246,17 @@ export const schemas = {
       ]),
     ),
   }),
+  "render-map": o({
+    source_frames: pos,
+    removed: a(o({ start_frame: n, end_frame: pos })),
+  }).refine(({ source_frames, removed }) =>
+    removed.every(
+      ({ start_frame, end_frame }, i) =>
+        start_frame >= (removed[i - 1]?.end_frame ?? 0) &&
+        start_frame < end_frame &&
+        end_frame < source_frames,
+    ),
+  ),
   review: o({
     verdict: z.enum(["pass", "fail"]),
     checks: a(

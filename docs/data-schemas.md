@@ -18,7 +18,7 @@
 projects/<host>-<YYYYMMDD-HHmmss>/
   brief.json  feature-map.json  selection.json  requirements.json  inputs.json
   scenario.json  script.json  raw.mp4  action-log.json  edit-plan.json
-  final.mp4  review.json
+  final.mp4  render-map.json  review.json
   state.json  config.json  permissions.json  pending.json
   frames/raw/  frames/final/  logs/
 ```
@@ -40,8 +40,8 @@ projects/<host>-<YYYYMMDD-HHmmss>/
 | `script` | Narrator | AI | `scenario.json`, `brief.json` | `script.json` |
 | `replay` | Replay | 코드 | `scenario.json`, `script.json`, `inputs.json` | `raw.mp4`, `action-log.json` |
 | `edit-plan` | Editor | AI | `raw.mp4`, `action-log.json`, `script.json`, `brief.json` | `edit-plan.json` |
-| `render` | 렌더러 | 코드 | `raw.mp4`, `action-log.json`, `edit-plan.json`, `script.json`, `brief.json` | `final.mp4` |
-| `review` | Reviewer | AI | `final.mp4`, `feature-map.json`, `selection.json`, `inputs.json`, `script.json` | `review.json` |
+| `render` | 렌더러 | 코드 | `raw.mp4`, `action-log.json`, `edit-plan.json`, `script.json`, `brief.json` | `final.mp4`, `render-map.json` |
+| `review` | Reviewer | AI | `final.mp4`, `render-map.json`, `feature-map.json`, `selection.json`, `inputs.json`, `script.json` | `review.json` |
 
 `feature-map`은 `brief.json`에서 `url`만 읽는다. 그래서 `brief.json`의 다른 필드가 바뀌어도 다시 실행하지 않는다.
 
@@ -237,6 +237,19 @@ Condition =
 - 같은 종류의 구간은 서로 겹치지 않는다.
 - `cut`은 `keep: true`인 동작의 `t_start_ms`부터 `t_end_ms`까지를 포함하지 않는다.
 - `keep: false`인 구간은 이 파일에 적지 않는다. 렌더러가 항상 잘라낸다.
+
+### render-map.json — 정지 구간 단축 기록
+
+렌더러는 기존 컷과 커서, 자막 등 모든 효과를 적용한 다음 같은 화면이 3초 이상 이어지지 않도록 가운데를 덜어낸다. 검수용 이미지의 시각을 구할 때는 기존 컷에 이어 이 기록을 적용한다. 원본과 편집 계획은 유지한다.
+
+```ts
+{
+  source_frames: number,     // 기존 컷 적용 후 정지 구간을 줄이기 전의 프레임 수
+  removed: { start_frame: number, end_frame: number }[]
+}
+```
+
+프레임 번호는 0부터 시작하고 초당 프레임 수는 동작 로그와 같다. 삭제 구간은 시작을 포함하고 끝은 제외하며, 시간순으로 정렬하고 서로 겹치지 않는다. 단축이 없으면 빈 배열이다.
 
 ### review.json — 검수 결과
 

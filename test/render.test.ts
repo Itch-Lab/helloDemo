@@ -14,6 +14,7 @@ import {
   encode,
 } from "../src/renderer";
 import { url, data } from "./data";
+import { renderMap, trimmedTime } from "../src/renderer/still";
 import {
   applyZoomPreference,
   cursorFilter,
@@ -48,6 +49,22 @@ test("no cursor for discarded actions", () => {
 test("reject GPL and nonfree", () => {
   for (const flag of ["gpl", "nonfree"])
     expect(() => verifyBuild("configuration: --enable-" + flag)).toThrow();
+});
+test("trim long stills between changes and at EOF, preserving review times", () => {
+  const metadata = Array.from({ length: 360 }, (_, n) => {
+    let line = "frame:" + n;
+    if (n === 117) line += "\nlavfi.freezedetect.freeze_start=1";
+    if (n === 180) line += "\nlavfi.freezedetect.freeze_end=6";
+    if (n === 297) line += "\nlavfi.freezedetect.freeze_start=7";
+    return line;
+  }).join("\r\n");
+  const map = renderMap(metadata, 30);
+  expect(map.source_frames).toBe(360);
+  expect(map.removed.map((r) => r.end_frame - r.start_frame)).toEqual([63, 63]);
+  expect(trimmedTime(map, 30, 500)).toBe(500);
+  expect(trimmedTime(map, 30, 3000)).toEqual(trimmedTime(map, 30, 4000));
+  expect(trimmedTime(map, 30, 6500)).toBe(4400);
+  expect(trimmedTime(map, 30)).toBe(7800);
 });
 test("H264 render", () => {
   const dir = resolve("projects", "render-test");
@@ -118,7 +135,16 @@ test("H264 render", () => {
   });
   p.write("edit-plan", { ops: [] });
   render(p);
-  expect(Math.abs(Number(probe().duration) - 8)).toBeLessThan(0.1);
+  const first = p.read("render-map");
+  expect(first.source_frames).toBe(240);
+  expect(first.removed).toHaveLength(1);
+  expect(Number(probe().duration)).toBeCloseTo(
+    trimmedTime(first, 30) / 1000,
+    2,
+  );
+  expect(Number(probe().duration)).toBeLessThan(5.6);
+  expect(Number(probe().duration)).toBeGreaterThan(5);
+  expect(frames(p, "final")).toEqual([0, 2000, 2500, 4000]);
   log.entries.shift();
   log.masks = [
     {

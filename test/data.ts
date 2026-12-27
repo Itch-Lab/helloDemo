@@ -57,6 +57,7 @@ export const data = {
     line_times: [],
   },
   "edit-plan": { ops: [] },
+  "render-map": { source_frames: 30, removed: [] },
   review: {
     verdict: "pass",
     checks: ["no_exposure", "subtitles_match", "feature_complete"].map(
