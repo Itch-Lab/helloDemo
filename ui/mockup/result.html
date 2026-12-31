@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>데모 미리보기 · Acetate</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="controls.css" />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="mockup.css" />
+  </head>
+  <body data-screen="result">
+    <div class="layout">
+      <aside class="sb" aria-label="탐색"></aside>
+      <main class="layout-main">
+        <section class="page">
+          <a class="row crumb" href="projects.html" data-icon="back">프로젝트</a>
+          <div class="row spread result-head">
+            <h1 id="title"></h1>
+            <button class="btn primary lg" data-icon="download" id="export">
+              내보내기
+            </button>
+          </div>
+          <div class="row result-meta">
+            <span class="badge accent">목업</span><span id="host"></span
+            ><span>1920 × 1080</span><span>30 fps</span>
+          </div>
+          <div class="screening">
+            <div id="player">
+              <div class="stage">
+                <canvas
+                  id="film"
+                  width="1440"
+                  height="810"
+                  aria-label="데모 미리보기"
+                ></canvas
+                ><span class="caption" id="caption"></span>
+              </div>
+              <div class="row transport">
+                <button
+                  class="btn ghost icon"
+                  id="play"
+                  data-icon="play"
+                  aria-label="재생"
+                ></button>
+                <span id="elapsed">00:00</span>
+                <input
+                  id="seek"
+                  type="range"
+                  min="0"
+                  step="0.01"
+                  value="0"
+                  aria-label="재생 위치"
+                />
+                <span id="total"></span>
+                <button class="btn ghost sm" aria-label="재생 속도" id="speed">
+                  1×
+                </button>
+                <button
+                  class="btn ghost icon"
+                  id="full"
+                  data-icon="full"
+                  aria-label="전체 화면"
+                ></button>
+              </div>
+            </div>
+            <div class="stack chapters">
+              <div class="row spread">
+                <h2>장면</h2>
+                <button class="btn sm" data-icon="edit" id="edit">
+                  자막 수정
+                </button>
+              </div>
+              <div id="scenes"></div>
+              <div id="subtitles"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="modal-bg" hidden>
+      <form
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="m-title"
+      >
+        <header class="modal-head">
+          <h2 id="m-title"></h2>
+          <button
+            type="button"
+            class="btn ghost icon sm"
+            aria-label="닫기"
+            data-close
+            data-icon="close"
+          ></button>
+        </header>
+        <div class="modal-body"></div>
+        <footer class="modal-foot">
+          <button type="button" class="btn" data-close>취소</button>
+          <button type="submit" class="btn primary"></button>
+        </footer>
+      </form>
+    </div>
+    <div class="toasts" role="status" aria-live="polite"></div>
+    <script src="common.js"></script>
+    <script src="art.js"></script>
+    <script src="result.js"></script>
+  </body>
+</html>

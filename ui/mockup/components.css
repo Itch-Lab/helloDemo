@@ -1,0 +1,54 @@
+
+.layout{display:flex;height:100vh}
+.layout-main{flex:1;min-width:0;overflow-y:auto}
+.sb{width:232px;flex:none;display:flex;flex-direction:column;gap:2px;padding:var(--s3) var(--s2);background:var(--sidebar);border-right:1px solid var(--border);overflow-y:auto}
+.sb-top{display:flex;align-items:center;gap:2px;margin-bottom:var(--s3)}
+.sb-ws{display:flex;align-items:center;gap:var(--s2);min-width:0;height:var(--h-md);margin-right:auto;padding:0 var(--s2);border-radius:var(--r-md);font-weight:600}
+.sb-ws:hover{background:var(--hover)}
+.sb-ws .i{color:var(--text-muted);width:14px;height:14px}
+.sb-item{display:flex;align-items:center;gap:10px;height:30px;padding:0 var(--s2);border-radius:var(--r-md);color:var(--text);font-weight:500;transition:background-color .12s,color .12s}
+.sb-item:hover{background:var(--hover);color:var(--text)}
+.sb-item[aria-current="page"]{background:var(--surface-3);color:var(--text)}
+.sb-label{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-count{margin-left:auto;color:var(--text);font-size:var(--fs-xs)}
+.sb-dot{width:8px;height:8px;flex:none;margin:0 4px;border-radius:2px;background:var(--c)}
+.sb-sep{height:1px;margin:var(--s2);border:0;background:var(--border)}
+.sb-end{display:flex;flex-direction:column;gap:2px;margin-top:auto}
+@media (max-width:720px){
+  .sb{width:56px;align-items:center}
+  .sb-label,.sb-count,.sb-top .btn,.sb-ws .i{display:none}
+  .sb-top{margin-right:0}
+  .sb-ws,.sb-item{width:36px;justify-content:center;padding:0}
+  .sb-dot{margin:0}
+}
+
+
+.menu-anchor{position:relative;display:inline-block}
+.menu{position:absolute;top:calc(100% + var(--s1));left:0;z-index:60;min-width:200px;padding:var(--s1);background:var(--popover);border:1px solid var(--border-strong);border-radius:var(--r-lg);box-shadow:var(--shadow);animation:menu-in .12s ease-out}
+.menu.end{left:auto;right:0}
+.menu [role=menuitem]{display:flex;align-items:center;gap:var(--s2);width:100%;height:30px;padding:0 var(--s2);border-radius:var(--r-md);text-align:left}
+.menu [role=menuitem] .i{color:var(--text-muted)}
+.menu [role=menuitem]:hover,.menu [role=menuitem]:focus-visible{background:var(--hover);outline:0}
+.menu .kbd{margin-left:auto}
+.menu hr{height:1px;margin:var(--s1) calc(var(--s1) * -1);border:0;background:var(--border)}
+.menu .danger,.menu .danger .i{color:var(--danger)}
+@keyframes menu-in{from{opacity:0;transform:translateY(-4px)}}
+
+
+.modal-bg{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:var(--s4);background:var(--overlay);animation:modal-fade .15s ease-out}
+.modal{width:100%;max-width:440px;background:var(--popover);border:1px solid var(--border-strong);border-radius:var(--r-xl);box-shadow:var(--shadow);animation:modal-in .15s ease-out}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s3) var(--s3) var(--s3) var(--s5)}
+.modal-head h2{font-size:var(--fs-lg);font-weight:600}
+.modal-body{display:flex;flex-direction:column;gap:var(--s4);padding:var(--s1) var(--s5) var(--s5)}
+.modal-foot{display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s3) var(--s4);border-top:1px solid var(--border)}
+@keyframes modal-fade{from{opacity:0}}
+@keyframes modal-in{from{opacity:0;transform:translateY(4px) scale(.98)}}
+
+
+.toasts{position:fixed;right:var(--s5);bottom:var(--s5);z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:var(--s2)}
+.toast{display:flex;align-items:center;gap:var(--s2);min-width:260px;max-width:380px;height:44px;padding:0 var(--s2) 0 var(--s3);background:var(--popover);border:1px solid var(--border-strong);border-radius:var(--r-lg);box-shadow:var(--shadow);animation:toast-in .2s ease-out}
+.toast>.i{color:var(--success)}
+.toast.err>.i{color:var(--danger)}
+.toast-act{height:28px;margin-left:auto;padding:0 var(--s2);border-radius:var(--r-md);color:var(--text);font-weight:500;transition:background-color .12s,color .12s}
+.toast-act:hover{background:var(--hover);color:var(--text)}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}}

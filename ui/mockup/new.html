@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>새 데모 · Acetate</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="controls.css" />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="mockup.css" />
+  </head>
+  <body data-screen="create">
+    <div class="layout">
+      <aside class="sb" aria-label="탐색"></aside>
+      <main class="layout-main">
+        <section class="page">
+          <a class="row crumb" href="projects.html" data-icon="back">프로젝트</a>
+          <div class="row">
+            <h1>새 데모</h1>
+            <span class="badge accent">목업</span>
+          </div>
+          <div class="compose">
+            <form id="brief" class="stack">
+              <div class="steps row">
+                <h2>01 &nbsp; 데모 요청</h2>
+                <span data-icon="next"></span>
+                <h2>02 &nbsp; 기능 선택</h2>
+              </div>
+              <div class="stack" id="request">
+                <div class="field">
+                  <label for="url">서비스 주소</label>
+                  <div class="input">
+                    <span data-icon="link"></span
+                    ><input
+                      id="url"
+                      required
+                      autocomplete="off"
+                      placeholder="https://orbitly.example"
+                      maxlength="256"
+                    />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="prompt">요청 사항</label>
+                  <textarea
+                    class="textarea"
+                    id="prompt"
+                    placeholder="최근 30일간 방문자 추이를 보여 줘."
+                    rows="5"
+                    maxlength="500"
+                  ></textarea>
+                </div>
+                <div class="field">
+                  <label for="folder">폴더</label
+                  ><label class="select"
+                    ><select id="folder">
+                      <option value="-1">폴더 없음</option></select
+                    ><svg class="i" viewBox="0 0 24 24">
+                      <path d="m7 10 5 5 5-5" /></svg
+                  ></label>
+                </div>
+              </div>
+              <div class="stack" id="features" hidden>
+                <div id="name"></div>
+                <div class="stack" id="checks"></div>
+                <div class="stack" id="options"></div>
+              </div>
+              <div class="row end">
+                <button type="button" class="btn lg" id="cancel">취소</button>
+                <button class="btn primary lg" id="advance" type="submit">
+                  기능 확인<span data-icon="next"></span>
+                </button>
+              </div>
+            </form>
+            <div class="stack samples">
+              <div class="row spread">
+                <h2>예시 데모</h2>
+                <span class="meta" id="host"></span>
+              </div>
+              <div class="thumb"><canvas id="cover"></canvas></div>
+              <div class="examples"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="modal-bg" hidden>
+      <form
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="m-title"
+      >
+        <header class="modal-head">
+          <h2 id="m-title"></h2>
+          <button
+            type="button"
+            class="btn ghost icon sm"
+            aria-label="닫기"
+            data-close
+            data-icon="close"
+          ></button>
+        </header>
+        <div class="modal-body"></div>
+        <footer class="modal-foot">
+          <button type="button" class="btn" data-close>취소</button>
+          <button type="submit" class="btn primary"></button>
+        </footer>
+      </form>
+    </div>
+    <div class="toasts" role="status" aria-live="polite"></div>
+    <script src="common.js"></script>
+    <script src="art.js"></script>
+    <script src="create.js"></script>
+  </body>
+</html>

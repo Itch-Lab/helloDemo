@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>프로젝트 · Acetate</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="controls.css" />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="mockup.css" />
+  </head>
+  <body data-screen="library">
+    <div class="layout">
+      <aside class="sb" aria-label="탐색"></aside>
+      <main class="layout-main">
+        <section class="page">
+          <div class="row spread">
+            <h1 id="title">프로젝트</h1>
+            <a id="new" class="btn primary lg" data-icon="plus" href="new.html"
+              >새 데모</a
+            >
+          </div>
+          <div class="row spread tools">
+            <label class="input"
+              ><span data-icon="search"></span
+              ><input
+                type="search"
+                id="search"
+                aria-label="프로젝트 검색"
+                placeholder="프로젝트 검색"
+              /><kbd class="kbd">/</kbd></label
+            >
+            <div class="row">
+              <label class="select">
+                <select id="sort" aria-label="정렬">
+                  <option value="recent">최근 수정순</option>
+                  <option value="name">이름순</option>
+                  <option value="length">긴 영상순</option>
+                </select>
+                <svg class="i" viewBox="0 0 24 24">
+                  <path d="m7 10 5 5 5-5" />
+                </svg>
+              </label>
+              <div class="seg" role="radiogroup" aria-label="보기">
+                <button
+                  role="radio"
+                  data-mode="grid"
+                  aria-label="그리드"
+                  data-icon="grid"
+                ></button>
+                <button
+                  role="radio"
+                  data-mode="list"
+                  aria-label="목록"
+                  data-icon="list"
+                ></button>
+              </div>
+            </div>
+          </div>
+          <div id="projects"></div>
+          <div id="empty" class="stack" hidden>
+            <span data-icon="folder"></span>
+            <h2></h2>
+            <button id="reset" class="btn">검색 초기화</button>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="modal-bg" hidden>
+      <form
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="m-title"
+      >
+        <header class="modal-head">
+          <h2 id="m-title"></h2>
+          <button
+            type="button"
+            class="btn ghost icon sm"
+            aria-label="닫기"
+            data-close
+            data-icon="close"
+          ></button>
+        </header>
+        <div class="modal-body"></div>
+        <footer class="modal-foot">
+          <button type="button" class="btn" data-close>취소</button>
+          <button type="submit" class="btn primary"></button>
+        </footer>
+      </form>
+    </div>
+    <div class="toasts" role="status" aria-live="polite"></div>
+    <script src="common.js"></script>
+    <script src="art.js"></script>
+    <script src="library.js"></script>
+  </body>
+</html>

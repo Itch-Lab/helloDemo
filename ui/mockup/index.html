@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>홈 · Acetate</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="controls.css" />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="mockup.css" />
+    <link rel="stylesheet" href="home.css" />
+  </head>
+  <body data-screen="home">
+    <div class="layout">
+      <aside class="sb" aria-label="탐색"></aside>
+      <main class="layout-main">
+        <div class="home">
+          <section class="hero" aria-labelledby="intro">
+            <div class="aurora" aria-hidden="true"></div>
+            <div class="studio">
+              <h1 id="intro">어떤 데모를 만들까요?</h1>
+              <form class="composer" id="compose">
+                <label class="service"
+                  ><span data-icon="link"></span
+                  ><input
+                    type="text"
+                    inputmode="url"
+                    id="url"
+                    autocomplete="off"
+                    aria-label="서비스 주소"
+                    placeholder="서비스 URL 입력"
+                    maxlength="256"
+                /></label>
+                <textarea
+                  id="prompt"
+                  aria-label="데모 요청"
+                  rows="3"
+                  maxlength="500"
+                  placeholder="영상으로 보여줄 기능과 순서를 설명해 주세요."
+                ></textarea>
+                <div class="row composer-tools">
+                  <button
+                    type="button"
+                    class="btn"
+                    id="home-options"
+                    data-icon="settings"
+                  >
+                    영상 설정
+                  </button>
+                  <label class="select"
+                    ><select id="folder" aria-label="저장 폴더">
+                      <option value="-1">폴더 선택</option></select
+                    ><svg class="i" viewBox="0 0 24 24">
+                      <path d="m7 10 5 5 5-5" /></svg
+                  ></label>
+                  <span class="format">1080p · 30 fps</span>
+                  <button
+                    class="btn primary lg"
+                    type="submit"
+                    id="make"
+                    data-icon="spark"
+                  >
+                    데모 만들기
+                  </button>
+                </div>
+              </form>
+              <div class="prompts row" aria-label="예시 프롬프트">
+                <button type="button" data-sample="0" data-icon="chart">
+                  방문자 분석
+                </button>
+                <button type="button" data-sample="1" data-icon="calendar">
+                  회의 일정 추가
+                </button>
+                <button type="button" data-sample="2" data-icon="compass">
+                  여행지 예약
+                </button>
+              </div>
+            </div>
+          </section>
+          <section class="page" id="recent">
+            <div class="row spread">
+              <h2>최근 프로젝트</h2>
+              <a href="projects.html" class="row"
+                >전체 보기<span data-icon="next"></span
+              ></a>
+            </div>
+            <div id="projects" class="gallery"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="modal-bg" hidden>
+      <form
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="m-title"
+      >
+        <header class="modal-head">
+          <h2 id="m-title"></h2>
+          <button
+            type="button"
+            class="btn ghost icon sm"
+            aria-label="닫기"
+            data-close
+            data-icon="close"
+          ></button>
+        </header>
+        <div class="modal-body"></div>
+        <footer class="modal-foot">
+          <button type="button" class="btn" data-close>취소</button>
+          <button type="submit" class="btn primary"></button>
+        </footer>
+      </form>
+    </div>
+    <div class="toasts" role="status" aria-live="polite"></div>
+    <script src="common.js"></script>
+    <script src="art.js"></script>
+    <script src="library.js"></script>
+    <script src="home.js"></script>
+  </body>
+</html>
