@@ -1,6 +1,11 @@
 const $ = (selector, base = document) => base.querySelector(selector);
 const all = (selector, base = document) => [...base.querySelectorAll(selector)];
 const paths = {
+  cube: "m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10",
+  console: "m5 6 6 6-6 6m8 0h6",
+  cloud: "M7 18a5 5 0 0 1-1-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8Z",
+  device: "M3 4h18v13H3zM12 17v3M8 20h8",
+  arrow: "M9 6l6 6-6 6",
   home: "M3 10 12 3l9 7v10h-6v-6H9v6H3z",
   spark:
     "M10 4c0 5.3 2.7 8 8 8-5.3 0-8 2.7-8 8 0-5.3-2.7-8-8-8 5.3 0 8-2.7 8-8ZM19 2v6m-3-3h6",
@@ -185,6 +190,7 @@ function sidebar() {
  <div class="folder-head row spread"><span class="sb-label">폴더</span><button class="btn ghost icon sm" id="folder-add" aria-label="새 폴더" title="새 폴더">${icon("plus")}</button></div>
  ${state.folders.map((label, i) => item("folder-" + i, "folder", label)).join("")}
  <div class="sb-end">
+ <a class="sb-item" href="models.html" ${active === "models" ? 'aria-current="page"' : ""} title="모델 관리">${icon("cube")}<span class="sb-label">모델 관리</span></a>
  <button class="sb-item" id="theme" title="테마 전환">${icon(state.theme === "dark" ? "sun" : "moon")}<span class="sb-label">${state.theme === "dark" ? "라이트" : "다크"} 모드</span></button>
  <button class="sb-item" id="settings" title="설정">${icon("settings")}<span class="sb-label">설정</span></button>
  </div>`;
@@ -286,6 +292,7 @@ function makeDemo(title, host, art, folder, scenes, { zoom, mask }) {
     length: Math.round((samples[art][2] * scenes.length) / 4),
     zoom,
     mask,
+    model: selectedModel(),
     star: false,
   });
   save();

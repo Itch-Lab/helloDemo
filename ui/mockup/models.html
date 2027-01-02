@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>모델 관리 · Acetate</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="controls.css" />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="mockup.css" />
+    <link rel="stylesheet" href="models.css" />
+  </head>
+  <body data-screen="models">
+    <div class="layout">
+      <aside class="sb" aria-label="탐색"></aside>
+      <main class="layout-main">
+        <section class="page model-page">
+          <a class="row crumb" href="index.html" data-icon="back">홈</a>
+          <div class="row spread manager-heading">
+            <div class="row">
+              <h1>모델 관리</h1>
+              <span class="badge accent">목업</span>
+            </div>
+            <button class="btn primary lg" id="add" data-icon="plus">
+              연결 추가
+            </button>
+          </div>
+          <div class="model-workspace">
+            <section class="connections">
+              <div class="row spread">
+                <h2>저장한 연결</h2>
+                <span class="badge" id="count"></span>
+              </div>
+              <nav id="providers" aria-label="저장한 연결"></nav>
+            </section>
+            <div class="stack config-column">
+              <form id="profile" class="stack"></form>
+              <div class="row simulation">
+                <span data-icon="cube"></span>
+                <span
+                  >이 브라우저에 저장돼요. 실제 인증과 API 호출은 없어요.</span
+                >
+                <label class="select"
+                  ><select aria-label="목업 응답 설정" id="scenario">
+                    <option value="ok">정상 응답</option>
+                    <option value="fail">오류 응답</option></select
+                  ><svg class="i" viewBox="0 0 24 24">
+                    <path d="m7 10 5 5 5-5" /></svg
+                ></label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="modal-bg" hidden>
+      <form
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="m-title"
+      >
+        <header class="modal-head">
+          <h2 id="m-title"></h2>
+          <button
+            type="button"
+            class="btn ghost icon sm"
+            aria-label="닫기"
+            data-close
+            data-icon="close"
+          ></button>
+        </header>
+        <div class="modal-body"></div>
+        <footer class="modal-foot">
+          <button type="button" class="btn" data-close>취소</button>
+          <button type="submit" class="btn primary"></button>
+        </footer>
+      </form>
+    </div>
+    <div class="toasts" role="status" aria-live="polite"></div>
+    <script src="common.js"></script>
+
+    <script src="models.js"></script>
+    <script src="model-settings.js"></script>
+  </body>
+</html>

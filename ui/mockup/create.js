@@ -44,6 +44,7 @@ $("#checks").onchange = () =>
   ($("#advance").disabled = !$("#checks input:checked"));
 brief.onsubmit = (e) => {
   e.preventDefault();
+  if (!ensureModel()) return;
   if (!$("#request").hidden) {
     host = serviceHost(url);
     if (!host) return;

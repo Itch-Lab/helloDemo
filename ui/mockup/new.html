@@ -8,13 +8,16 @@
     <link rel="stylesheet" href="controls.css" />
     <link rel="stylesheet" href="components.css" />
     <link rel="stylesheet" href="mockup.css" />
+    <link rel="stylesheet" href="models.css" />
   </head>
   <body data-screen="create">
     <div class="layout">
       <aside class="sb" aria-label="탐색"></aside>
       <main class="layout-main">
         <section class="page">
-          <a class="row crumb" href="projects.html" data-icon="back">프로젝트</a>
+          <a class="row crumb" href="projects.html" data-icon="back"
+            >프로젝트</a
+          >
           <div class="row">
             <h1>새 데모</h1>
             <span class="badge accent">목업</span>
@@ -25,6 +28,15 @@
                 <h2>01 &nbsp; 데모 요청</h2>
                 <span data-icon="next"></span>
                 <h2>02 &nbsp; 기능 선택</h2>
+              </div>
+              <div class="field">
+                <label for="model-choice">모델</label
+                ><button
+                  type="button"
+                  class="btn"
+                  id="model-choice"
+                  aria-haspopup="dialog"
+                ></button>
               </div>
               <div class="stack" id="request">
                 <div class="field">
@@ -111,6 +123,7 @@
     <div class="toasts" role="status" aria-live="polite"></div>
     <script src="common.js"></script>
     <script src="art.js"></script>
+    <script src="models.js"></script>
     <script src="create.js"></script>
   </body>
 </html>

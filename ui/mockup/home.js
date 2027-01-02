@@ -41,6 +41,7 @@ requestBox.onkeydown = (e) => {
 };
 $("#compose").onsubmit = (e) => {
   e.preventDefault();
+  if (!ensureModel()) return;
   const prompt = requestBox.value.trim();
   if (!address.value.trim()) {
     const link = prompt.match(/https?:\/\/[^\s<>"']+/i);
@@ -53,6 +54,7 @@ $("#compose").onsubmit = (e) => {
   modal(
     "장면 확인",
     textField("demo", "프로젝트 이름", info.title) +
+      modelSummary() +
       '<div class="stack" id="checks">' +
       info.checks +
       "</div>",

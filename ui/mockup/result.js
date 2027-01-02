@@ -12,6 +12,15 @@ let t = 0,
 $("#title").textContent = project.title;
 document.title = project.title + " · Acetate";
 $("#host").textContent = project.host;
+if (project.model) {
+  const label = document.createElement("span");
+  label.textContent = [
+    project.model.connection || project.model.provider,
+    project.model.name,
+    project.model.type,
+  ].join(" · ");
+  $(".result-meta").append(label);
+}
 seek.max = project.length;
 $("#total").textContent = clock(project.length);
 $("#subtitles").innerHTML = toggle("subtitles", "자막 표시", true);
